@@ -1,0 +1,26 @@
+﻿=== STEP 5: request_id LOG TRACE VERIFICATION ===
+START_UTC: 2026-12-30T22:36:25Z
+SMOKE_EXIT_CODE: 0
+--- smoke.py OUTPUT ---
+PASS no double charge
+PASS user B cannot read A's job
+PASS job succeeded
+PASS job failed
+PASS failed job refunded
+--- MATCHED JOB TRACE (job_id=97fd812a-2ceb-420f-8788-6859956ef1e7 request_id=006bc7ab-72f1-4655-8a40-8b6d96970a56) ---
+--- API LOG LINES ---
+api-1  | {"ts": 1798670185.8435016, "event": "job_created", "request_id": "006bc7ab-72f1-4655-8a40-8b6d96970a56", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7"}
+api-1  | {"ts": 1798670185.8442018, "event": "request", "request_id": "006bc7ab-72f1-4655-8a40-8b6d96970a56", "path": "/api/generate", "status": 202}
+--- WORKER LOG LINES ---
+worker-6  | 22:38:33 jobs: app.worker.run('97fd812a-2ceb-420f-8788-6859956ef1e7') (97fd812a-2ceb-420f-8788-6859956ef1e7)
+worker-6  | {"ts": 1798670313.4147942, "event": "job_started", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7", "attempt": 3}
+worker-6  | {"ts": 1798670354.4576921, "event": "job_failed", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7"}
+worker-6  | 22:39:14 jobs: Job OK (97fd812a-2ceb-420f-8788-6859956ef1e7)
+worker-19  | 22:36:25 jobs: app.worker.run('97fd812a-2ceb-420f-8788-6859956ef1e7') (97fd812a-2ceb-420f-8788-6859956ef1e7)
+worker-19  | {"ts": 1798670185.9916573, "event": "job_started", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7", "attempt": 1}
+worker-19  | {"ts": 1798670272.0232308, "event": "job_retry", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7"}
+worker-19  | 22:37:52 jobs: Job OK (97fd812a-2ceb-420f-8788-6859956ef1e7)
+worker-8   | 22:37:52 jobs: app.worker.run('97fd812a-2ceb-420f-8788-6859956ef1e7') (97fd812a-2ceb-420f-8788-6859956ef1e7)
+worker-8   | {"ts": 1798670272.2176678, "event": "job_started", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7", "attempt": 2}
+worker-8   | {"ts": 1798670313.2596016, "event": "job_retry", "job_id": "97fd812a-2ceb-420f-8788-6859956ef1e7"}
+worker-8   | 22:38:33 jobs: Job OK (97fd812a-2ceb-420f-8788-6859956ef1e7)

@@ -11,6 +11,7 @@ LAT = Histogram("http_request_seconds", "latency")
 @app.middleware("http")
 async def observe(request: Request, call_next):
     rid, start = str(uuid.uuid4()), time.time()
+    request.state.request_id = rid
     try:
         res = await call_next(request)
     except Exception as e:
@@ -36,7 +37,8 @@ class Generate(BaseModel):
     prompt: str = Field(min_length=1, max_length=500)
 
 @app.post("/api/generate", status_code=202)
-def generate(body: Generate, authorization: str = Header(""), idempotency_key: str = Header(min_length=8, max_length=80)):
+def generate(request: Request, body: Generate, authorization: str = Header(""), idempotency_key: str = Header(min_length=8, max_length=80)):
+    rid = getattr(request.state, "request_id", None)
     with db() as c, c.cursor() as cur:
         uid = user(cur, authorization)
         cur.execute("SELECT pg_advisory_xact_lock(%s)", (uid,))  # one spend at a time per user
@@ -53,8 +55,8 @@ def generate(body: Generate, authorization: str = Header(""), idempotency_key: s
     try:
         enqueue(job_id)
     except Exception:
-        log("enqueue_failed", job_id=str(job_id))  # sweeper re-queues it
-    log("job_created", job_id=str(job_id))
+        log("enqueue_failed", request_id=rid, job_id=str(job_id))  # sweeper re-queues it
+    log("job_created", request_id=rid, job_id=str(job_id))
     return {"job_id": str(job_id), "replayed": False}
 
 @app.get("/api/jobs/{job_id}")

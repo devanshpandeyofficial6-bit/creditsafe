@@ -54,6 +54,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step4_50users_20workers_and_drain.txt` | Step 4 (50 distinct synthetic users, **20 workers**): identical test with fresh 50 synthetic users (token file deleted after). `50/50` HTTP `202`, `avg=1.13s`, **`p95=2.05s`**. Peak queued observed: **`30`** (polled at `+4.0s`). Queue drained in **`197.3s` (`3m17.3s`)**: `50 succeeded`, `0 failed`, `0 unfinished`, `UNRECONCILED_JOBS: 0`, **0 alerts**. Includes **authenticated scraping test** (100 concurrent GETs by User B against User A's real job ID + random UUIDs via `127.0.0.1:18080`): `429`: `69`, `404`: `31`, `leaked_200`: `0`. |
 | `step4_20workers_comparison.md` | Step 4: Side-by-side 5 vs 20 workers table, unauthenticated + authenticated scraping summary, and findings notes (queue capacity bottleneck resolved; `p95 ≈ 2.0s` API accept latency listed as an open limitation). |
 | `step5_db_security_test.txt` | Step 3 (DB RLS/RBAC test): `python tests/test_db_security.py` — all 5 `PASS` checks confirming `api` role cannot read another user's `jobs`/`ledger` rows, grant credits, or `UPDATE`/`DELETE` `ledger` (rolled back cleanly, exit `0`). |
+| `step5_request_id_trace.txt` | Logging-only `request_id` correlation proof: `tests/smoke.py` exit `0` (5/5 `PASS`) + matched API (`job_created` + `request` sharing `request_id=006bc7ab-...` and `job_id=97fd812a-...`) and worker log lines (`attempt 1 → retry → attempt 2 → retry → attempt 3 → job_failed`). |
 
 ## Not Yet Captured / Untested
 

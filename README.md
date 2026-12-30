@@ -49,7 +49,7 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 
 ## Known Limitations
 
-- **No Cloudflare / CDN / WAF:** rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). Shared NAT IPs share one bucket, and `127.0.0.1:18000` bypasses Nginx if hit directly on localhost.
+- **No Cloudflare / WAF / bot challenge:** there is no WAF, bot challenge, or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). Shared NAT IPs share one bucket, and `127.0.0.1:18000` bypasses Nginx if hit directly on localhost.
 - **Canary coverage:** the Playwright canary replays one fixed idempotency key (`canary-fixed-key-0001`), so it tests the page, Nginx proxy, and `POST /api/generate` accept response — **not** queue or worker processing.
 - **API accept latency (`p95 ≈ 2.0s`):** under 50 concurrent `POST /api/generate` requests, API `p95` was `2.01s` (5 workers) and `2.05s` (20 workers) just to accept a job (`HTTP 202`). Scaling workers fixed queue drain (`667.5s → 197.3s`), **not** API accept latency. Open limitation (not yet investigated).
 - **Demo tokens:** static bearer tokens stand in for a real identity provider / login flow.

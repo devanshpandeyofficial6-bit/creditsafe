@@ -2,7 +2,7 @@
 
 > **Incident Type:** Complete `Generate` outage with unrefunded credit deductions (fictional assignment scenario)  
 > **Severity:** SEV-1 (total core feature outage + customer billing impact)  
-> **Status:** Mitigated (rollback completed); remediation controls implemented in local repo  
+> **Status:** Mitigated (rollback completed); preventive controls documented below  
 > **Date / Timezone:** Friday (fictional), all times **IST (UTC+05:30)**  
 > **Duration:** `10:05` → `14:10` IST (**4 hours 5 minutes**)  
 > **Customer Impact:** `312` failed `Generate` requests with credits deducted and **not refunded**  
@@ -11,9 +11,11 @@
 
 ## 1. Executive Summary
 
-At **10:05 IST** on Friday, a manual frontend deployment replaced the live frontend configuration with a build calling `http://localhost:8000/api` instead of the relative Nginx-proxied path `/api`. Sign-ups continued to work, but starting at **10:20 IST**, every user-initiated `Generate` request failed in the browser (blocked by CSP / unreachable `localhost:8000`), while **312** credit deductions occurred without automatic refunds.
+At **10:05 IST** on Friday, a manual frontend deployment shipped a build calling `http://localhost:8000/api` instead of the server-proxied API path `/api`. Sign-ups continued to work, but starting at **10:20 IST**, every `Generate` request failed while credits continued to be deducted and were not refunded.
 
-Detection relied entirely on a customer WhatsApp complaint at **12:40 IST** (2 hours 20 minutes after failure began). Root cause was identified at **13:30 IST** and resolved by rolling back to the previous frontend version at **14:10 IST**. No automated frontend config check, synthetic canary, or billing reconciliation alert prevented or caught the outage.
+**How credits were deducted during the outage is currently unknown** — requests sent to `http://localhost:8000/api` from end-user browsers may never have reached the server at all. *(Assumption: deduction could have occurred via a separate pre-generation call, a client-side optimistic/stale backend path, or an unrelated synchronous step outside the failing endpoint; this must be confirmed from backend and payment/ledger audit logs before finalizing refunds.)*
+
+Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hours 20 minutes after failures began). The misconfigured API base URL was identified at **13:30 IST** and rolled back at **14:10 IST**. `312` failed attempts remained unrefunded.
 
 ---
 
@@ -21,9 +23,9 @@ Detection relied entirely on a customer WhatsApp complaint at **12:40 IST** (2 h
 
 | Time (IST) | Event |
 | --- | --- |
-| **10:05** | Manual Friday frontend deploy pushed without CI frontend validation or canary gating. |
-| **10:20** | Sign-ups continue working; every `Generate` action begins failing in end-user browsers while credits continue to be deducted. |
-| **12:40** | **Detection:** First customer complaint arrives via WhatsApp (**2h 20m** after impact began). |
+| **10:05** | Manual Friday frontend deployment executed without automated frontend checks or canary gating. |
+| **10:20** | Sign-ups continue working; every `Generate` request fails while credits are deducted and not refunded. *(Mechanism of deduction is unknown — requests to `http://localhost:8000/api` may never have reached the backend.)* |
+| **12:40** | **Detection:** First customer complaint received via WhatsApp (**2h 20m** after impact began). |
 | **13:30** | Root cause identified: deployed frontend is calling `http://localhost:8000/api` instead of `/api`. |
 | **14:10** | Previous frontend version restored; service recovers (**4h 05m** total duration). `312` failed requests confirmed unrefunded. |
 
@@ -32,96 +34,129 @@ Detection relied entirely on a customer WhatsApp complaint at **12:40 IST** (2 h
 ## 3. Root Cause & Contributing Factors
 
 ### Primary Cause
-- A hardcoded development URL (`http://localhost:8000/api`) reached the deployed frontend configuration. In production/local Nginx-proxied environments, browsers cannot reach the backend at `http://localhost:8000/api` (and strict CSP `connect-src 'self'` blocks cross-origin calls — directly reproduced in `evidence/fix2_localhost_break_test.txt`).
+- A hardcoded development API base URL (`http://localhost:8000/api`) was deployed to the frontend in place of the relative reverse-proxied path (`/api`). From an end user's browser, `localhost:8000` points to the user's own machine rather than the application server.
+
+### Open Unknown (Deduction Mechanism)
+- **Unknown:** The incident brief does not establish **how** credits were deducted when every `Generate` request targeted `http://localhost:8000/api`. Those browser requests may never have reached the server. *(Assumption for reconciliation: original deduction records exist in the billing/credit ledger and can be joined to video-generation records by `user_id` and job/attempt identifier or timestamp window.)*
 
 ### Contributing Factors (Blameless System Analysis)
-1. **Manual deployment without automated gates:** Nothing blocked `localhost` or `127.0.0.1` from shipping in `web/`.
-2. **No synthetic canary:** Zero automated checks clicked `Generate` through the real browser UI after deployment. Detection took **2h 20m** via WhatsApp.
-3. **No billing/reconciliation alerting:** Unrefunded deductions accumulated silently (`312` jobs) without triggering a `CreditsUnreconciled` page.
-4. **Friday manual release window:** No rollback automation or pre-approved release checklist was enforced.
-5. **Credit-reservation decoupling gap (fictional scenario note):** In the fictional incident, failed requests deducted credits without refunding them. *(Note: in this repository's actual backend, `db/init.sh` enforces `one_outcome` unique index and `app/worker.py` settles/releases exactly once; `tests/smoke.py` and `evidence/test2_ledger.txt` prove failed jobs refund `+1` automatically.)*
+1. **Manual deployment without automated gates:** Nothing blocked `localhost` or `127.0.0.1` from shipping in frontend config.
+2. **No synthetic canary:** No automated browser check clicked `Generate` after deployment, causing a **2h 20m** detection gap relying on WhatsApp.
+3. **No billing/reconciliation alerting:** `312` unrefunded deductions accumulated without paging on-call.
+4. **No Friday release guardrail:** A manual Friday deploy proceeded without a pre-verified rollback plan or required CI checks.
 
 ---
 
 ## 4. What Went Well / What Went Poorly
 
 ### What Went Well
-- Rollback cleanly restored service within 40 minutes of root-cause identification (`13:30` → `14:10 IST`).
-- Sign-up flow remained unaffected during the incident.
-- The actual `creditsafe` repo ledger is append-only and enforces `UNIQUE(job_id, kind)` + `one_outcome`, making audit and idempotent refund calculations straightforward.
+- Rollback restored service within **40 minutes** of root-cause identification (`13:30` → `14:10 IST`).
+- Sign-up flow remained available throughout the outage.
 
 ### What Went Poorly
-- **Mean Time to Detect (MTTD):** `2h 20m` (customer WhatsApp report instead of automated monitoring).
-- **Mean Time to Resolve (MTTR):** `3h 50m` from failure start (`10:20` → `14:10`).
-- **Billing integrity:** `312` failed attempts deducted credits with no refund triggered automatically.
-- **No release guardrails:** Manual deploy bypassed static checks, staging verification, and canary validation.
+- **Mean Time to Detect (MTTD):** `2h 20m` (customer WhatsApp report rather than automated monitoring).
+- **Mean Time to Resolve (MTTR):** `3h 50m` from failure start (`10:20` → `14:10 IST`).
+- **Billing integrity:** `312` failed attempts deducted credits without automatic refunds.
+- **Forensic gap:** Correlation between frontend requests, credit deductions, and video creation was missing until logs were investigated manually.
 
 ---
 
-## 5. Credit Refund Plan (312 Failed Requests)
+## 5. Credit Refund Plan (312 Failed Attempts — Append-Only & Idempotent)
 
-All refunds must be **append-only** (never `UPDATE` or `DELETE` `ledger` rows), **idempotent**, **auditable**, and executed inside a verified transaction by the `owner` (or privileged reconciliation) role — never by the `api` role (proven blocked in `evidence/step5_db_security_test.txt`).
+### Labeled Assumptions
+- **Assumption A1:** The incident window covers `10:05`–`14:10 IST` on the incident date (exact calendar date to be filled at execution time).
+- **Assumption A2:** Original credit deduction records exist in `ledger` (e.g. `kind = 'reserve'` or equivalent debit record) with a unique `deduction_id` / `id` and `job_id`.
+- **Assumption A3:** Successful video deliveries are durably recorded in `videos` / `jobs` (`status = 'succeeded'`, or matching delivery table in production) and can be matched against original deduction records.
+- **Assumption A4:** Each unrefunded failed attempt corresponds to exactly `1` deducted credit (must be verified from `abs(amount)` on each original deduction row before executing).
+- **Assumption A5:** Refunds are executed by a privileged reconciliation/owner role (never by the `api` role, which is blocked from `grant`/`UPDATE`/`DELETE` on `ledger` in `evidence/step5_db_security_test.txt`).
 
-### Step 1 — Freeze Scope & Identify Affected Jobs (Read-Only)
-1. Query all jobs created during the incident window (`10:05`–`14:10 IST` on the incident date) with `status = 'failed'` (or stuck non-succeeded) that have a `reserve` (`-1`) row and **no** `release` (`+1`) row:
-   ```sql
-   SELECT j.id AS job_id, j.user_id, j.created_at, j.status
-   FROM jobs j
-   WHERE j.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
-     AND j.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
-     AND j.status = 'failed'
-     AND EXISTS (
-       SELECT 1 FROM ledger l WHERE l.job_id = j.id AND l.kind = 'reserve' AND l.amount = -1
-     )
-     AND NOT EXISTS (
-       SELECT 1 FROM ledger l WHERE l.job_id = j.id AND l.kind = 'release'
-     )
-   ORDER BY j.created_at;
-   ```
-2. Verify row count equals **`312`** (export CSV/list of `job_id` and `user_id` to an internal ticket, never to public Git).
+### Step 1 — Match Original Deduction Records Against Successful Videos (Read-Only)
+Build the exact candidate set directly from the **original deduction records**, excluding any deduction matched to a **successful video** or already refunded:
 
-### Step 2 — Dry Run in a Rolled-Back Transaction
-Execute the exact refund `INSERT` wrapped in `BEGIN; ... ROLLBACK;` first, confirming:
-- Exactly `312` rows would be inserted.
-- Zero conflicts on `UNIQUE(job_id, kind)` and `one_outcome`.
-- Every affected `user_id` balance increases by exactly the number of their affected jobs.
-
-### Step 3 — Execute Idempotent Refund (Production)
 ```sql
-BEGIN;
-INSERT INTO ledger (user_id, job_id, kind, amount)
-SELECT j.user_id, j.id, 'release', 1
-FROM jobs j
-WHERE j.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
-  AND j.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
-  AND j.status = 'failed'
-  AND EXISTS (
-    SELECT 1 FROM ledger l WHERE l.job_id = j.id AND l.kind = 'reserve' AND l.amount = -1
-  )
-  AND NOT EXISTS (
-    SELECT 1 FROM ledger l WHERE l.job_id = j.id AND l.kind IN ('settle', 'release')
-  )
-ON CONFLICT (job_id) WHERE kind IN ('settle', 'release') DO NOTHING;
-COMMIT;
+-- Read-only audit: list original deductions in the incident window with NO successful video
+-- and NO existing refund keyed to that deduction.
+SELECT
+  d.id           AS original_deduction_id,
+  d.user_id,
+  d.job_id,
+  abs(d.amount)  AS refund_amount,
+  d.created_at   AS deducted_at,
+  j.status       AS job_status
+FROM ledger d
+LEFT JOIN jobs j
+  ON j.id = d.job_id
+ AND j.status = 'succeeded'      -- Assumption A3: replace with video delivery table if separate
+LEFT JOIN ledger r
+  ON r.refund_key = 'incident-friday-refund:' || d.id::text  -- unique refund key
+WHERE d.kind = 'reserve'         -- Assumption A2: original debit/deduction kind
+  AND d.amount < 0
+  AND d.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
+  AND d.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
+  AND j.id IS NULL               -- NO matching successful video
+  AND r.id IS NULL               -- NOT already refunded
+ORDER BY d.id;
 ```
 
-### Step 4 — Verify & Communicate
-1. Re-run the Step 1 read-only query → confirm **`0` rows** remain.
-2. Confirm Prometheus `credits_unreconciled == 0` and `CreditsUnreconciled` is `inactive`.
-3. Re-run the Step 3 SQL safely once more in a dry run to prove **idempotency** (`0` new rows).
-4. Notify affected users that their deducted credits have been refunded automatically (1 credit per failed job during the `10:20–14:10 IST` window).
+- **Gate:** Confirm the returned row count matches **`312`** (and investigate any discrepancy before proceeding). Save the exported list of `original_deduction_id` / `user_id` to an internal ticket, never to public Git.
+
+### Step 2 — Enforce a Unique Refund Key & Run a Dry Run
+Before issuing any refund, ensure the ledger (or a dedicated `credit_refunds` table) enforces a **unique refund key** so the script can **never pay twice**:
+
+```sql
+-- Schema prerequisite (if not already present; use a separate credit_refunds table
+-- if ledger schema cannot be altered):
+-- ALTER TABLE ledger ADD COLUMN IF NOT EXISTS refund_key text;
+-- CREATE UNIQUE INDEX IF NOT EXISTS uniq_refund_key ON ledger (refund_key) WHERE refund_key IS NOT NULL;
+```
+
+Run the exact refund **inside a rolled-back dry run** first:
+
+```sql
+BEGIN;
+
+WITH candidates AS (
+  SELECT d.id AS original_deduction_id, d.user_id, d.job_id, abs(d.amount) AS refund_amount
+  FROM ledger d
+  LEFT JOIN jobs j ON j.id = d.job_id AND j.status = 'succeeded'
+  WHERE d.kind = 'reserve'
+    AND d.amount < 0
+    AND d.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
+    AND d.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
+    AND j.id IS NULL
+)
+INSERT INTO ledger (user_id, job_id, kind, amount, refund_key)
+SELECT
+  c.user_id,
+  c.job_id,
+  'release',
+  c.refund_amount,
+  'incident-friday-refund:' || c.original_deduction_id::text
+FROM candidates c
+ON CONFLICT (refund_key) WHERE refund_key IS NOT NULL DO NOTHING;
+
+-- Verify exact row count = 312 and sample balances before committing
+ROLLBACK;
+```
+
+### Step 3 — Execute & Verify Idempotency
+1. Only after the dry run confirms **`312`** exact rows and spot-checks match finance expectations, replace `ROLLBACK;` with `COMMIT;`.
+2. Re-run the exact same script a second time → confirm **`0` rows inserted** (proves the unique `refund_key` prevents double payment).
+3. Re-run the Step 1 read-only audit query → confirm **`0` unrefunded deductions** remain.
+4. Confirm Prometheus `credits_unreconciled == 0` and notify affected users with a concise summary of refunded credits.
 
 ---
 
-## 6. Preventive Action Items (Implemented vs Open)
+## 6. Corrective Actions (Prioritized with Owners)
 
-| Action Item | Status in Repo | Evidence |
-| --- | --- | --- |
-| Block `localhost` / `127.0.0.1` and unsafe DOM sinks in `web/` | **Implemented & verified** | `scripts/check_frontend.py`, `evidence/fix2_localhost_break_test.txt` |
-| Move API base URL into `web/config.js` (`/api`) behind Nginx proxy | **Implemented & verified** | `web/config.js`, `web/nginx.conf`, `evidence/fix1_nginx_resolver_test.txt` |
-| Synthetic Playwright canary clicking `Generate` every 60s + `CanaryFailing` alert | **Implemented & verified** | `canary/canary.py`, `evidence/13_canary_failing_broken_config.png`, `evidence/14_canary_failing_localhost_config.png` (`102.4s` MTTD vs `2h 20m`) |
-| `CreditsUnreconciled` Prometheus alert | **Implemented & observed pending under 5-worker load** | `monitoring/alerts.yml`, `evidence/step4_50users_generate_and_drain.txt` |
-| CI pipeline with pinned actions (`frontend-check`, `gitleaks`, `pip-audit`, `trivy`) | **Implemented; remote run queued** | `.github/workflows/ci.yml`, `evidence/step3_gitleaks_main.txt`, `evidence/step3_upgrade_fastapi_starlette.txt` |
-| Release freeze / no manual Friday deploys without green CI + rollback plan | **Documented** | `docs/runbook.md` (Release Gates) |
-| Extend canary to test full queue/worker completion (not only single replayed idempotency key) | **Open** | `README.md` Known limitations |
-| Configure external alert routing (PagerDuty/Slack/Email via Alertmanager) | **Open / Untested** | No Alertmanager service configured yet |
+| # | Corrective Action | Priority | Owner | Status in This Repo |
+| --- | --- | --- | --- | --- |
+| 1 | Replace hardcoded `http://localhost:8000/api` with relative `/api` in `web/config.js` behind Nginx reverse proxy. | **P0** | Frontend Lead | Done (`web/config.js`, `web/nginx.conf`). |
+| 2 | Add automated CI/pre-deploy check (`scripts/check_frontend.py`) rejecting `localhost`, `127.0.0.1`, and unsafe DOM sinks in `web/`. | **P0** | Platform / CI Lead | Done (`scripts/check_frontend.py`, `.github/workflows/ci.yml`). |
+| 3 | Deploy synthetic Playwright canary clicking `Generate` every 60s with `CanaryFailing` Prometheus alert (target MTTD < 2 min vs `2h 20m`). | **P0** | SRE / On-Call Lead | Done (`canary/canary.py`, `monitoring/alerts.yml`; `102.4s` verified in `evidence/fix2_localhost_break_test.txt`). |
+| 4 | Execute append-only, dry-run-verified, unique-`refund_key` credit refund for all `312` matched deductions. | **P0** | Payments / Billing Lead | Plan documented (Section 5); applies to fictional incident only. |
+| 5 | Investigate and confirm **how** credits were deducted when requests targeted `http://localhost:8000/api`; ensure billing deductions only occur server-side within an atomic job transaction. | **P1** | Backend Lead | Open for fictional incident *(actual repo uses atomic reservation + `one_outcome` unique index)*. |
+| 6 | Require passing CI gates and rollback checklist for all deploys; freeze manual Friday deploys. | **P1** | Engineering Manager | Documented in `docs/runbook.md` (Release Gates). |
+| 7 | Propagate `request_id` across `request`, `job_created`, and `enqueue_failed` API logs for faster incident correlation. | **P1** | Backend Lead | Done (`app/api.py`, `evidence/step5_request_id_trace.txt`). |
+| 8 | Add Alertmanager external routing (Slack/Email/PagerDuty) so `CanaryFailing` and `CreditsUnreconciled` page on-call instead of relying on WhatsApp complaints. | **P2** | SRE Lead | Open / Untested (no Alertmanager configured yet). |
+| 9 | Extend synthetic canary beyond a single replayed idempotency key to periodically verify full queue and worker video completion. | **P2** | SRE / QA Lead | Open (`README.md` Known limitations). |
