@@ -1,0 +1,47 @@
+﻿TEST 2 START (UTC): 2026-12-30T20:49:41Z
+Started smoke.py PID=20268 at 2026-12-30T20:49:41Z
+Saw 2 PASS lines at 2026-12-30T20:49:44Z
+Running: docker compose kill worker
+docker :  Container creditsafe-worker-3 Killing 
+At line:25 char:13
++             docker compose kill worker 2>&1 | Out-String | Add-Conten ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container creditsafe-worker-3 Killing :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container creditsafe-worker-4 Killing 
+ Container creditsafe-worker-1 Killing 
+ Container creditsafe-worker-2 Killing 
+ Container creditsafe-worker-5 Killing 
+ Container creditsafe-worker-2 Killed 
+ Container creditsafe-worker-4 Killed 
+ Container creditsafe-worker-5 Killed 
+ Container creditsafe-worker-1 Killed 
+ Container creditsafe-worker-3 Killed 
+
+Waiting 30s...
+Running: docker compose up -d worker
+docker :  Container creditsafe-redis-1 Running 
+At line:29 char:13
++             docker compose up -d worker 2>&1 | Out-String | Add-Conte ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container creditsafe-redis-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container creditsafe-db-1 Running 
+ Container creditsafe-db-1 Waiting 
+ Container creditsafe-redis-1 Waiting 
+ Container creditsafe-redis-1 Healthy 
+ Container creditsafe-db-1 Healthy 
+ Container creditsafe-worker-1 Starting 
+ Container creditsafe-worker-1 Started 
+ Container creditsafe-worker-5 Starting 
+ Container creditsafe-worker-5 Started 
+ Container creditsafe-worker-2 Starting 
+ Container creditsafe-worker-2 Started 
+ Container creditsafe-worker-4 Starting 
+ Container creditsafe-worker-4 Started 
+ Container creditsafe-worker-3 Starting 
+ Container creditsafe-worker-3 Started 
+
+smoke.py exited with code  at 2026-12-30T20:54:14Z

@@ -19,6 +19,8 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 07 | `07_side_by_side_noworkers_pending_and_workers_stopped.png` | Side-by-side capture (01:12 IST, 31-12-2026): Prometheus `NoWorkers` in `PENDING` state next to PowerShell showing ledger rows and `docker compose stop worker` (5/5 stopped). | **PENDING — NOT FIRING** |
 | 08 | `08_workers_restarted.png` | PowerShell: `docker compose stop worker` (5/5 stopped) followed by `docker compose start worker` (`db` and `redis` healthy, `worker-1`..`worker-5` started). | Recovered |
 | 09 | `09_side_by_side_alerts_recovered_after_worker_start.png` | Side-by-side capture (01:13 IST, 31-12-2026): Prometheus `/alerts` back to `Inactive (4)`, `Pending (0)`, `Firing (0)` next to PowerShell showing `worker-1`..`worker-5` started. | Recovered |
+| 10 | `10_noworkers_firing.png` | Test 1: Prometheus `/alerts` after `docker compose stop worker` at `2026-12-30T20:46:34Z`. `NoWorkers` (`workers_alive == 0`, `for: 1m`) in **FIRING** (red) state (`Inactive (3)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T20:46:50.09607555Z`, `Value: 0`. | **PASS (FIRING confirmed)** |
+| 11 | `11_noworkers_resolved.png` | Test 1: Prometheus `/alerts` after `docker compose start worker` at `2026-12-30T20:48:48Z`, captured at `2026-12-30T20:49:22Z`. All 4 alerts back to `Inactive (4)`, `Pending (0)`, `Firing (0)`. | **PASS (Resolved)** |
 
 ## Command Outputs
 
@@ -26,11 +28,14 @@ All screenshots in this directory are unmodified originals captured from the loc
 | --- | --- |
 | `step1_compose_ps.txt` | Output of `docker compose ps` captured after organizing Step 1 evidence. |
 | `step1_git_diff_stat.txt` | Note: repo was initialized in Step 1 (no prior git history). |
+| `test2_chaos_timeline.txt` | Test 2 (chaos) timestamped timeline: `smoke.py` start, 2 `PASS` lines, `docker compose kill worker`, 30s wait, `docker compose up -d worker`, completion time. |
+| `test2_chaos_smoke.txt` | Full stdout of `docker compose exec -T api python -u tests/smoke.py` during Test 2 (all 5 `PASS` lines). |
+| `test2_chaos_smoke.stderr.txt` | Stderr of `smoke.py` during Test 2 (empty). |
+| `test2_sweeper_worker_logs.txt` | `docker compose logs --since 20m sweeper worker` showing `job_recovered` emitted by `sweeper-1` for both killed jobs (`88a14863-...` and `e7c31e6e-...`), followed by `job_succeeded` and `job_retry` -> `job_failed`. |
+| `test2_ledger.txt` | `psql` output of `select * from ledger order by id` after Test 2 (10 rows; both Test 2 jobs reconciled with exactly one `settle` or `release`). |
 
 ## Not Yet Captured / Untested
 
-- `NoWorkers` alert actually transitioning to **`FIRING` (red)** (workers were restarted before the 1-minute `for:` window completed).
-- Chaos test (`docker compose kill worker` while a job is running, wait 30s, restart worker, verify sweeper recovery after ~150s and final ledger balance).
 - Web frontend (`web/`), `scripts/check_frontend.py`, Playwright canary and broken `config.js` alert timing (Step 2).
 - CI scans and blocked fake-secret PR/branch proof (Step 3).
 - k6 50-user baseline, Nginx rate limits + abuse alerts, post-limit k6 run, and scraping test (Step 4).

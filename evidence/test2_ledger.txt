@@ -1,0 +1,14 @@
+﻿ id | user_id |                job_id                |  kind   | amount 
+----+---------+--------------------------------------+---------+--------
+  1 |       1 |                                      | grant   |    100
+  2 |       2 |                                      | grant   |    100
+  3 |       1 | f6949794-9e01-4610-98b0-6caff88fe7cf | reserve |     -1
+  4 |       1 | b268a335-6f80-4200-ae7e-785d92b7f44d | reserve |     -1
+  5 |       1 | f6949794-9e01-4610-98b0-6caff88fe7cf | settle  |      0
+  6 |       1 | b268a335-6f80-4200-ae7e-785d92b7f44d | release |      1
+  7 |       1 | 88a14863-6b82-46ab-b6c9-52c0c6433e86 | reserve |     -1
+  8 |       1 | e7c31e6e-e132-4659-bb07-0c3d3f7b5432 | reserve |     -1
+  9 |       1 | 88a14863-6b82-46ab-b6c9-52c0c6433e86 | settle  |      0
+ 10 |       1 | e7c31e6e-e132-4659-bb07-0c3d3f7b5432 | release |      1
+(10 rows)
+

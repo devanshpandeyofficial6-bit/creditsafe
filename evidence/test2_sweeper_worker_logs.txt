@@ -1,0 +1,156 @@
+﻿worker-4  | 20:36:40 Cleaning registries for queue: jobs
+worker-4  | 20:46:34 Worker 67521d2c566546c6801692b1d967257f [PID 1]: warm shut down requested
+worker-4  | 20:46:34 Unsubscribing from channel rq:pubsub:67521d2c566546c6801692b1d967257f
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   parser = self.make_parser(ctx)
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   parser = self.make_parser(ctx)
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   self.parse_args(ctx, args)
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   self.parse_args(ctx, args)
+worker-4  | 20:48:50 Worker rq:worker:a79e158c21bd432e96adbafe261b2e9e started with PID 1, version 1.16.2
+worker-4  | 20:48:50 Subscribing to channel rq:pubsub:a79e158c21bd432e96adbafe261b2e9e
+worker-4  | 20:48:50 *** Listening on jobs...
+worker-4  | 20:48:50 Cleaning registries for queue: jobs
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   parser = self.make_parser(ctx)
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   parser = self.make_parser(ctx)
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   self.parse_args(ctx, args)
+worker-4  | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-4  |   self.parse_args(ctx, args)
+worker-4  | 20:50:17 Worker rq:worker:84535cda488f4724b82e2416ab4f309f started with PID 1, version 1.16.2
+worker-4  | 20:50:17 Subscribing to channel rq:pubsub:84535cda488f4724b82e2416ab4f309f
+worker-4  | 20:50:17 *** Listening on jobs...
+worker-4  | 20:50:17 Cleaning registries for queue: jobs
+sweeper-1  | {"ts": 1798663944.4028058, "event": "job_recovered", "job_id": "88a14863-6b82-46ab-b6c9-52c0c6433e86"}
+sweeper-1  | {"ts": 1798663944.408276, "event": "job_recovered", "job_id": "e7c31e6e-e132-4659-bb07-0c3d3f7b5432"}
+worker-1   | 20:36:39 Cleaning registries for queue: jobs
+worker-1   | 20:46:34 Worker f0eb6d080965449d96ac2fcb55e0e1cf [PID 1]: warm shut down requested
+worker-1   | 20:46:34 Unsubscribing from channel rq:pubsub:f0eb6d080965449d96ac2fcb55e0e1cf
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   parser = self.make_parser(ctx)
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   parser = self.make_parser(ctx)
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   self.parse_args(ctx, args)
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   self.parse_args(ctx, args)
+worker-1   | 20:48:49 Worker rq:worker:d1c764dc89dd4c61ac408455c9aa374d started with PID 1, version 1.16.2
+worker-1   | 20:48:49 Subscribing to channel rq:pubsub:d1c764dc89dd4c61ac408455c9aa374d
+worker-1   | 20:48:49 *** Listening on jobs...
+worker-1   | 20:48:49 Cleaning registries for queue: jobs
+worker-1   | 20:49:42 jobs: app.worker.run('88a14863-6b82-46ab-b6c9-52c0c6433e86') (88a14863-6b82-46ab-b6c9-52c0c6433e86)
+worker-1   | {"ts": 1798663782.5548, "event": "job_started", "job_id": "88a14863-6b82-46ab-b6c9-52c0c6433e86", "attempt": 1}
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   parser = self.make_parser(ctx)
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   parser = self.make_parser(ctx)
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   self.parse_args(ctx, args)
+worker-1   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   |   self.parse_args(ctx, args)
+worker-1   | 20:50:16 Worker rq:worker:18bff8d2face4a04a56b7cc361aad9b8 started with PID 1, version 1.16.2
+worker-1   | 20:50:16 Subscribing to channel rq:pubsub:18bff8d2face4a04a56b7cc361aad9b8
+worker-1   | 20:50:16 *** Listening on jobs...
+worker-1   | 20:50:16 Cleaning registries for queue: jobs
+worker-3   | 20:36:41 Cleaning registries for queue: jobs
+worker-3   | 20:46:34 Worker e4730490208b4b67a82e177fd1dd6a69 [PID 1]: warm shut down requested
+worker-3   | 20:46:34 Unsubscribing from channel rq:pubsub:e4730490208b4b67a82e177fd1dd6a69
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   parser = self.make_parser(ctx)
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   parser = self.make_parser(ctx)
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   self.parse_args(ctx, args)
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   self.parse_args(ctx, args)
+worker-3   | 20:48:50 Worker rq:worker:5ea9b54102674aabbbfb0a726b78501e started with PID 1, version 1.16.2
+worker-3   | 20:48:50 Subscribing to channel rq:pubsub:5ea9b54102674aabbbfb0a726b78501e
+worker-3   | 20:48:50 *** Listening on jobs...
+worker-3   | 20:48:50 Cleaning registries for queue: jobs
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-1   | 20:52:24 jobs: app.worker.run('88a14863-6b82-46ab-b6c9-52c0c6433e86') (88a14863-6b82-46ab-b6c9-52c0c6433e86)
+worker-1   | {"ts": 1798663944.5907016, "event": "job_started", "job_id": "88a14863-6b82-46ab-b6c9-52c0c6433e86", "attempt": 2}
+worker-3   |   parser = self.make_parser(ctx)
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   parser = self.make_parser(ctx)
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   self.parse_args(ctx, args)
+worker-3   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-3   |   self.parse_args(ctx, args)
+worker-3   | 20:50:17 Worker rq:worker:938549682cff40b98f4d2826c618f65f started with PID 1, version 1.16.2
+worker-3   | 20:50:17 Subscribing to channel rq:pubsub:938549682cff40b98f4d2826c618f65f
+worker-3   | 20:50:17 *** Listening on jobs...
+worker-3   | 20:50:17 Cleaning registries for queue: jobs
+worker-2   | 20:36:40 Cleaning registries for queue: jobs
+worker-2   | 20:46:34 Worker a7101c7bec25470ab9a2ef07aca64160 [PID 1]: warm shut down requested
+worker-2   | 20:46:34 Unsubscribing from channel rq:pubsub:a7101c7bec25470ab9a2ef07aca64160
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   parser = self.make_parser(ctx)
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   parser = self.make_parser(ctx)
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   self.parse_args(ctx, args)
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   self.parse_args(ctx, args)
+worker-2   | 20:48:49 Worker rq:worker:a7f676aa22d54f559a08341af0091977 started with PID 1, version 1.16.2
+worker-2   | 20:48:49 Subscribing to channel rq:pubsub:a7f676aa22d54f559a08341af0091977
+worker-2   | 20:48:49 *** Listening on jobs...
+worker-2   | 20:48:49 Cleaning registries for queue: jobs
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   parser = self.make_parser(ctx)
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   parser = self.make_parser(ctx)
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   self.parse_args(ctx, args)
+worker-2   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-2   |   self.parse_args(ctx, args)
+worker-2   | 20:50:17 Worker rq:worker:80be278c927d4f80874b20107d324c11 started with PID 1, version 1.16.2
+worker-2   | 20:50:17 Subscribing to channel rq:pubsub:80be278c927d4f80874b20107d324c11
+worker-2   | 20:50:17 *** Listening on jobs...
+worker-2   | 20:50:17 Cleaning registries for queue: jobs
+worker-2   | 20:53:34 jobs: app.worker.run('e7c31e6e-e132-4659-bb07-0c3d3f7b5432') (e7c31e6e-e132-4659-bb07-0c3d3f7b5432)
+worker-2   | {"ts": 1798664014.7897055, "event": "job_started", "job_id": "e7c31e6e-e132-4659-bb07-0c3d3f7b5432", "attempt": 3}
+worker-2   | {"ts": 1798664053.8051233, "event": "job_failed", "job_id": "e7c31e6e-e132-4659-bb07-0c3d3f7b5432"}
+worker-2   | 20:54:13 jobs: Job OK (e7c31e6e-e132-4659-bb07-0c3d3f7b5432)
+worker-2   | 20:54:13 Result is kept for 500 seconds
+worker-1   | {"ts": 1798663980.621151, "event": "job_succeeded", "job_id": "88a14863-6b82-46ab-b6c9-52c0c6433e86"}
+worker-1   | 20:53:00 jobs: Job OK (88a14863-6b82-46ab-b6c9-52c0c6433e86)
+worker-1   | 20:53:00 Result is kept for 500 seconds
+worker-5   | 20:36:40 Cleaning registries for queue: jobs
+worker-5   | 20:46:34 Worker 772c0d150af84cce8b449cafc1325386 [PID 1]: warm shut down requested
+worker-5   | 20:46:34 Unsubscribing from channel rq:pubsub:772c0d150af84cce8b449cafc1325386
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   parser = self.make_parser(ctx)
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   parser = self.make_parser(ctx)
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   self.parse_args(ctx, args)
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   self.parse_args(ctx, args)
+worker-5   | 20:48:49 Worker rq:worker:890d61e2f0c04d14a9aa611ae4673865 started with PID 1, version 1.16.2
+worker-5   | 20:48:49 Subscribing to channel rq:pubsub:890d61e2f0c04d14a9aa611ae4673865
+worker-5   | 20:48:49 *** Listening on jobs...
+worker-5   | 20:48:49 Cleaning registries for queue: jobs
+worker-5   | 20:49:42 jobs: app.worker.run('e7c31e6e-e132-4659-bb07-0c3d3f7b5432') (e7c31e6e-e132-4659-bb07-0c3d3f7b5432)
+worker-5   | {"ts": 1798663782.610843, "event": "job_started", "job_id": "e7c31e6e-e132-4659-bb07-0c3d3f7b5432", "attempt": 1}
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   parser = self.make_parser(ctx)
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1371: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   parser = self.make_parser(ctx)
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter --serializer is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   self.parse_args(ctx, args)
+worker-5   | /usr/local/lib/python3.12/site-packages/click/core.py:1364: UserWarning: The parameter -S is used more than once. Remove its duplicate as parameters should be unique.
+worker-5   |   self.parse_args(ctx, args)
+worker-5   | 20:50:16 Worker rq:worker:6d32aff6332c4677b55a73c1d854af59 started with PID 1, version 1.16.2
+worker-5   | 20:50:16 Subscribing to channel rq:pubsub:6d32aff6332c4677b55a73c1d854af59
+worker-5   | 20:50:16 *** Listening on jobs...
+worker-5   | 20:50:16 Cleaning registries for queue: jobs
+worker-5   | 20:52:24 jobs: app.worker.run('e7c31e6e-e132-4659-bb07-0c3d3f7b5432') (e7c31e6e-e132-4659-bb07-0c3d3f7b5432)
+worker-5   | {"ts": 1798663944.5838795, "event": "job_started", "job_id": "e7c31e6e-e132-4659-bb07-0c3d3f7b5432", "attempt": 2}
+worker-5   | {"ts": 1798664014.6179943, "event": "job_retry", "job_id": "e7c31e6e-e132-4659-bb07-0c3d3f7b5432"}
+worker-5   | 20:53:34 jobs: Job OK (e7c31e6e-e132-4659-bb07-0c3d3f7b5432)
+worker-5   | 20:53:34 Result is kept for 500 seconds
