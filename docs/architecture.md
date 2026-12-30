@@ -53,7 +53,7 @@ flowchart LR
 | `db` (`postgres:16-alpine`) | Internal Docker network only (no host port) | Separate `api` / `worker` roles; RLS enabled on `jobs` & `ledger`; `one_outcome` unique index; `api` blocked from `grant`/`UPDATE`/`DELETE` (`evidence/step5_db_security_test.txt`). | Secrets supplied via `.env` (no KMS/Vault rotation). |
 | `redis` (`redis:7-alpine`) | Internal Docker network only (no host port) | No host port mapped; AOF persistence enabled. | No Redis AUTH password configured on internal network. |
 | `prometheus` (`127.0.0.1:9090`) | Localhost host port | Bound to `127.0.0.1` only. 8 alert rules active. | No Alertmanager / external paging destination configured yet. |
-| `grafana` (`127.0.0.1:3000`) | Localhost host port | Bound to `127.0.0.1` only; anonymous/signup disabled; password required from `.env`. | **Untested** — pending user adding `GRAFANA_ADMIN_PASSWORD` to `.env`. |
+| `grafana` (`127.0.0.1:3000`) | Localhost host port | Bound to `127.0.0.1` only; anonymous/signup disabled; password required from `.env`. | Verified live (`evidence/16_grafana_dashboard.png`); local auth only (no SSO). |
 
 ## 3. Risk Heatmap
 

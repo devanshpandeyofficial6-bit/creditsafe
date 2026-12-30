@@ -26,9 +26,9 @@ This document records how AI tools were used on `creditsafe` and what was verifi
 - k6 rate-limit before/after, scraping tests (unauth + auth, `0` leaks), `HighAuthFailureRate` firing: `evidence/step4_*.txt`, `evidence/15_high_auth_failure_rate_firing.png`
 - 5 vs 20 workers 50-user drain comparison: `evidence/step4_20workers_comparison.md`
 - PostgreSQL `api`-role RLS/RBAC test (5/5 PASS): `evidence/step5_db_security_test.txt`
+- Live Grafana `11.3.1` dashboard with real Prometheus load-test data: `evidence/16_grafana_dashboard.png`
 
 ## Not Yet Verified / Untested
 
-- Grafana dashboard with live data (waiting for `GRAFANA_ADMIN_PASSWORD` to be added to `.env`).
 - Remote GitHub Actions runs (`52842861478`, `52844703725`, `52845203368`) and Trivy image scan output (queued due to active `githubstatus.com` runner incident).
 - Cause of `p95 ≈ 2.0s` API accept latency (open limitation).

@@ -54,4 +54,4 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 - **API accept latency (`p95 ≈ 2.0s`):** under 50 concurrent `POST /api/generate` requests, API `p95` was `2.01s` (5 workers) and `2.05s` (20 workers) just to accept a job (`HTTP 202`). Scaling workers fixed queue drain (`667.5s → 197.3s`), **not** API accept latency. Open limitation (not yet investigated).
 - **Demo tokens:** static bearer tokens stand in for a real identity provider / login flow.
 - **No Alertmanager:** Prometheus evaluates alerts locally on `:9090`, but no external paging destination (Slack/Email/PagerDuty) is wired yet.
-- **Untested items:** Grafana dashboard screenshot (waiting on `GRAFANA_ADMIN_PASSWORD` in `.env`) and remote GitHub Actions runs (currently `queued` during active `githubstatus.com` runner incident, including Trivy image scan output).
+- **Untested items:** remote GitHub Actions runs (currently `queued` during active `githubstatus.com` runner incident, including Trivy image scan output).
