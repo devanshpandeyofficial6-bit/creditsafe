@@ -30,7 +30,7 @@ services:
   worker:
     <<: *app
     command: rq worker --url redis://redis:6379 jobs
-    deploy: {replicas: 5}
+    deploy: {replicas: 20}
     environment:
       DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@db/creditsafe
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_healthy}}
