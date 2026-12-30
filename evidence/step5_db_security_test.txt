@@ -1,0 +1,11 @@
+﻿=== POSTGRESQL api ROLE RLS/RBAC SECURITY TEST ===
+BEGIN
+DO
+ROLLBACK
+NOTICE:  PASS: api role cannot read another user's jobs row (count=0)
+NOTICE:  PASS: api role cannot read another user's ledger row (count=0)
+NOTICE:  PASS: api role blocked from granting credits (RLS insufficient_privilege)
+NOTICE:  PASS: api role blocked from UPDATE ledger (insufficient_privilege)
+NOTICE:  PASS: api role blocked from DELETE FROM ledger (insufficient_privilege)
+ALL 5 DB SECURITY CHECKS PASSED (transaction rolled back cleanly)
+EXIT_CODE: 0
