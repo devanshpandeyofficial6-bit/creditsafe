@@ -1,0 +1,15 @@
+﻿=== STEP 4: SCRAPING TEST (127.0.0.1:18080) ===
+{
+  "target": "http://127.0.0.1:18080",
+  "total_requests": 120,
+  "concurrency": 10,
+  "elapsed_s": 0.391,
+  "status_counts": {
+    "401": 24,
+    "429": 96
+  },
+  "blocked_429": 96,
+  "leaked_200": 0
+}
+PASS: scraper blocked with 96 HTTP 429 responses, 0 HTTP 200 leaks
+SCRAPE_EXIT_CODE: 0

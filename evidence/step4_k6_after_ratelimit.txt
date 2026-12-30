@@ -1,0 +1,130 @@
+﻿=== STEP 4: k6 50-USER WITH NGINX RATE LIMITS (10r/s, burst=20 nodelay) ===
+START_UTC: 2026-12-30T21:47:04Z
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/baseline.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 1m0s max duration (incl. graceful stop):
+              * default: 50 looping VUs for 30s (gracefulStop: 30s)
+
+
+running (0m01.0s), 50/50 VUs, 419 complete and 0 interrupted iterations
+default   [   3% ] 50 VUs  01.0s/30s
+
+running (0m02.0s), 50/50 VUs, 910 complete and 0 interrupted iterations
+default   [   7% ] 50 VUs  02.0s/30s
+
+running (0m03.0s), 50/50 VUs, 1405 complete and 0 interrupted iterations
+default   [  10% ] 50 VUs  03.0s/30s
+
+running (0m04.0s), 50/50 VUs, 1898 complete and 0 interrupted iterations
+default   [  13% ] 50 VUs  04.0s/30s
+
+running (0m05.0s), 50/50 VUs, 2374 complete and 0 interrupted iterations
+default   [  17% ] 50 VUs  05.0s/30s
+
+running (0m06.0s), 50/50 VUs, 2861 complete and 0 interrupted iterations
+default   [  20% ] 50 VUs  06.0s/30s
+
+running (0m07.0s), 50/50 VUs, 3358 complete and 0 interrupted iterations
+default   [  23% ] 50 VUs  07.0s/30s
+
+running (0m08.0s), 50/50 VUs, 3854 complete and 0 interrupted iterations
+default   [  27% ] 50 VUs  08.0s/30s
+
+running (0m09.0s), 50/50 VUs, 4346 complete and 0 interrupted iterations
+default   [  30% ] 50 VUs  09.0s/30s
+
+running (0m10.0s), 50/50 VUs, 4819 complete and 0 interrupted iterations
+default   [  33% ] 50 VUs  10.0s/30s
+
+running (0m11.0s), 50/50 VUs, 5303 complete and 0 interrupted iterations
+default   [  37% ] 50 VUs  11.0s/30s
+
+running (0m12.0s), 50/50 VUs, 5802 complete and 0 interrupted iterations
+default   [  40% ] 50 VUs  12.0s/30s
+
+running (0m13.0s), 50/50 VUs, 6300 complete and 0 interrupted iterations
+default   [  43% ] 50 VUs  13.0s/30s
+
+running (0m14.0s), 50/50 VUs, 6786 complete and 0 interrupted iterations
+default   [  47% ] 50 VUs  14.0s/30s
+
+running (0m15.0s), 50/50 VUs, 7266 complete and 0 interrupted iterations
+default   [  50% ] 50 VUs  15.0s/30s
+
+running (0m16.0s), 50/50 VUs, 7751 complete and 0 interrupted iterations
+default   [  53% ] 50 VUs  16.0s/30s
+
+running (0m17.0s), 50/50 VUs, 8249 complete and 0 interrupted iterations
+default   [  57% ] 50 VUs  17.0s/30s
+
+running (0m18.0s), 50/50 VUs, 8748 complete and 0 interrupted iterations
+default   [  60% ] 50 VUs  18.0s/30s
+
+running (0m19.0s), 50/50 VUs, 9243 complete and 0 interrupted iterations
+default   [  63% ] 50 VUs  19.0s/30s
+
+running (0m20.0s), 50/50 VUs, 9713 complete and 0 interrupted iterations
+default   [  67% ] 50 VUs  20.0s/30s
+
+running (0m21.0s), 50/50 VUs, 10197 complete and 0 interrupted iterations
+default   [  70% ] 50 VUs  21.0s/30s
+
+running (0m22.0s), 50/50 VUs, 10697 complete and 0 interrupted iterations
+default   [  73% ] 50 VUs  22.0s/30s
+
+running (0m23.0s), 50/50 VUs, 11190 complete and 0 interrupted iterations
+default   [  77% ] 50 VUs  23.0s/30s
+
+running (0m24.0s), 50/50 VUs, 11661 complete and 0 interrupted iterations
+default   [  80% ] 50 VUs  24.0s/30s
+
+running (0m25.0s), 50/50 VUs, 12146 complete and 0 interrupted iterations
+default   [  83% ] 50 VUs  25.0s/30s
+
+running (0m26.0s), 50/50 VUs, 12642 complete and 0 interrupted iterations
+default   [  87% ] 50 VUs  26.0s/30s
+
+running (0m27.0s), 50/50 VUs, 13127 complete and 0 interrupted iterations
+default   [  90% ] 50 VUs  27.0s/30s
+
+running (0m28.0s), 50/50 VUs, 13611 complete and 0 interrupted iterations
+default   [  93% ] 50 VUs  28.0s/30s
+
+running (0m29.0s), 50/50 VUs, 14095 complete and 0 interrupted iterations
+default   [  97% ] 50 VUs  29.0s/30s
+
+running (0m30.0s), 50/50 VUs, 14593 complete and 0 interrupted iterations
+default   [ 100% ] 50 VUs  30.0s/30s
+
+     data_received..............: 8.3 MB  276 kB/s
+     data_sent..................: 1.2 MB  40 kB/s
+     http_req_blocked...........: avg=18.92µs  min=1.25µs   med=7.84µs   max=6.71ms   p(90)=16.82µs  p(95)=20.71µs 
+     http_req_connecting........: avg=1.42µs   min=0s       med=0s       max=4.59ms   p(90)=0s       p(95)=0s      
+     http_req_duration..........: avg=1.66ms   min=130.32µs med=729.12µs max=185.93ms p(90)=1.62ms   p(95)=2.25ms  
+     http_req_failed............: 100.00% 14643 out of 14643
+     http_req_receiving.........: avg=125.43µs min=9.03µs   med=87.98µs  max=4.67ms   p(90)=238.23µs p(95)=335.24µs
+     http_req_sending...........: avg=35.37µs  min=3.22µs   med=21.51µs  max=5.96ms   p(90)=55.52µs  p(95)=97.98µs 
+     http_req_tls_handshaking...: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...........: avg=1.5ms    min=98.13µs  med=592.58µs max=185.73ms p(90)=1.35ms   p(95)=1.89ms  
+     http_reqs..................: 14643   486.67833/s
+     iteration_duration.........: avg=102.57ms min=100.27ms med=101.65ms max=288.96ms p(90)=102.93ms p(95)=103.77ms
+     iterations.................: 14643   486.67833/s
+     status_401.................: 320     10.635598/s
+     status_429.................: 14323   476.042731/s
+     vus........................: 50      min=50             max=50
+     vus_max....................: 50      min=50             max=50
+
+
+running (0m30.1s), 00/50 VUs, 14643 complete and 0 interrupted iterations
+default ✓ [ 100% ] 50 VUs  30s
+K6_EXIT_CODE: 0
+END_UTC: 2026-12-30T21:47:35Z

@@ -19,3 +19,9 @@ groups:
   - alert: CanaryDown
     expr: 'up{job="canary"} == 0'
     for: 1m
+  - alert: HighAuthFailureRate
+    expr: 'sum(rate(http_requests_total{status="401"}[1m])) > 5'
+    for: 30s
+  - alert: HighNotFoundRate
+    expr: 'sum(rate(http_requests_total{status="404"}[1m])) > 5'
+    for: 30s

@@ -24,6 +24,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 12 | `12_web_ui_loaded.png` | Step 2: `http://127.0.0.1:18080/` loaded via Nginx (HTTP 200, strict CSP, no tokens shown). Credentials, Generate Job, and Result sections rendered cleanly. | **PASS** |
 | 13 | `13_canary_failing_broken_config.png` | Step 2: Prometheus `/alerts` after breaking `web/config.js` (`apiBase: "/broken-api"`). `CanaryFailing` (`canary_last_success == 0`, `for: 1m`) in **FIRING** (red) state (`Inactive (5)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:01:50.09607555Z`, `Value: 0`. | **PASS (99.3s to FIRING)** |
 | 14 | `14_canary_failing_localhost_config.png` | Fix 2: Prometheus `/alerts` after setting `apiBase: "http://localhost:8000/api"` in `web/config.js`. Request blocked by CSP (`connect-src 'self'`). `CanaryFailing` in **FIRING** (red) state (`Inactive (5)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:11:05.09607555Z`, `Value: 0`. | **PASS (102.4s to FIRING)** |
+| 15 | `15_high_auth_failure_rate_firing.png` | Step 4: Prometheus `/alerts` after k6 50-user load & scraping test. `HighAuthFailureRate` (`sum(rate(http_requests_total{status="401"}[1m])) > 5`, `for: 30s`) in **FIRING** (red) state (`Inactive (7)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:47:05.09607555Z`, `Value: 9.146`. | **PASS (FIRING confirmed)** |
 
 ## Command Outputs
 
@@ -45,10 +46,12 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step3_fake_secret_blocked.txt` | Step 3: Throwaway branch `test/fake-secret-blocked` (`eb81f86`, NEVER merged into `main`) with synthetic `ghp_` fake token — `gitleaks v8.21.2` exited `1` (`BLOCKED`, `RuleID: github-pat`, `Secret: REDACTED`). |
 | `step3_upgrade_fastapi_starlette.txt` | Step 3 (Sub-step 4): Pinned `fastapi==0.165.2` + `starlette==1.10.0` (resolved `pydantic==2.14.4`), rebuilt stack, verified `/metrics` HTTP `200`, `canary_ok` (no `web` restart needed thanks to Fix 1), and `pip-audit 2.7.3 --strict` exited `0` (`No known vulnerabilities found`) for both `requirements.txt` and `canary/requirements.txt`. |
 | `step3_smoke_after_upgrade.txt` | Step 3 (Sub-step 4): `tests/smoke.py` after upgrade — all 5 `PASS` lines, exit `0`. |
+| `step4_k6_baseline.txt` | Step 4: k6 50-VU 30s baseline (no Nginx rate limit) — `3,422` reqs (`112.80/s`), `3,422` `401`s reached FastAPI+DB, `0` `429`s, avg `340.09ms`, p95 `472.73ms`. |
+| `step4_k6_after_ratelimit.txt` | Step 4: k6 50-VU 30s with Nginx rate limit (`10r/s`, `burst=20 nodelay`, HTTP `429`) — `14,643` reqs (`486.68/s`), `320` `401`s reached FastAPI+DB (**90.6% reduction**), `14,323` `429`s blocked at Nginx, avg `1.66ms`, p95 `2.25ms`. |
+| `step4_scraping_test.txt` | Step 4: `scripts/scrape_test.py` (120 concurrent reqs across `/api/jobs/<uuid>` and `/api/credits` on `127.0.0.1:18080`) — `96` HTTP `429`s, `24` `401`s, `0` HTTP `200` leaks, exit `0`. |
 
 ## Not Yet Captured / Untested
 
-- GitHub Actions remote CI run screenshot/logs (not yet pushed; waiting for user OK to push `main` and throwaway branch proof).
-- Trivy image scan output (configured in `.github/workflows/ci.yml` pinned to commit SHA `57a97c7e7821a5776cebc9bb87c984fa69cba8f1`; not yet run locally).
-- k6 50-user baseline, Nginx rate limits + abuse alerts, post-limit k6 run, and scraping test (Step 4).
+- GitHub Actions runs (`52842861478` on `main`, `52844703725` / `52845203368` on `test/fake-secret-blocked`) — still `queued` due to active `githubstatus.com` incident (`Run start delays for Actions runners`).
+- Trivy image scan output (configured in `.github/workflows/ci.yml` pinned to `v0.76.2`; waiting for GH Actions runner).
 - Documentation set under `docs/` (Step 5).
