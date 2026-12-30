@@ -21,6 +21,8 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 09 | `09_side_by_side_alerts_recovered_after_worker_start.png` | Side-by-side capture (01:13 IST, 31-12-2026): Prometheus `/alerts` back to `Inactive (4)`, `Pending (0)`, `Firing (0)` next to PowerShell showing `worker-1`..`worker-5` started. | Recovered |
 | 10 | `10_noworkers_firing.png` | Test 1: Prometheus `/alerts` after `docker compose stop worker` at `2026-12-30T20:46:34Z`. `NoWorkers` (`workers_alive == 0`, `for: 1m`) in **FIRING** (red) state (`Inactive (3)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T20:46:50.09607555Z`, `Value: 0`. | **PASS (FIRING confirmed)** |
 | 11 | `11_noworkers_resolved.png` | Test 1: Prometheus `/alerts` after `docker compose start worker` at `2026-12-30T20:48:48Z`, captured at `2026-12-30T20:49:22Z`. All 4 alerts back to `Inactive (4)`, `Pending (0)`, `Firing (0)`. | **PASS (Resolved)** |
+| 12 | `12_web_ui_loaded.png` | Step 2: `http://127.0.0.1:18080/` loaded via Nginx (HTTP 200, strict CSP, no tokens shown). Credentials, Generate Job, and Result sections rendered cleanly. | **PASS** |
+| 13 | `13_canary_failing_broken_config.png` | Step 2: Prometheus `/alerts` after breaking `web/config.js` (`apiBase: "/broken-api"`). `CanaryFailing` (`canary_last_success == 0`, `for: 1m`) in **FIRING** (red) state (`Inactive (5)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:01:50.09607555Z`, `Value: 0`. | **PASS (99.3s to FIRING)** |
 
 ## Command Outputs
 
@@ -33,10 +35,11 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `test2_chaos_smoke.stderr.txt` | Stderr of `smoke.py` during Test 2 (empty). |
 | `test2_sweeper_worker_logs.txt` | `docker compose logs --since 20m sweeper worker` showing `job_recovered` emitted by `sweeper-1` for both killed jobs (`88a14863-...` and `e7c31e6e-...`), followed by `job_succeeded` and `job_retry` -> `job_failed`. |
 | `test2_ledger.txt` | `psql` output of `select * from ledger order by id` after Test 2 (10 rows; both Test 2 jobs reconciled with exactly one `settle` or `release`). |
+| `step2_check_frontend.txt` | Output of `python scripts/check_frontend.py` (`PASS: checked 5 file(s) in web/...`). |
+| `step2_canary_break_test.txt` | Clean break/restore test of `web/config.js`: break timestamp, canary `HTTP 405` failure logs, `CanaryFailing` `FIRING` at +99.3s, restore timestamp, resolved timestamp, and `canary_ok` recovery log. |
 
 ## Not Yet Captured / Untested
 
-- Web frontend (`web/`), `scripts/check_frontend.py`, Playwright canary and broken `config.js` alert timing (Step 2).
 - CI scans and blocked fake-secret PR/branch proof (Step 3).
 - k6 50-user baseline, Nginx rate limits + abuse alerts, post-limit k6 run, and scraping test (Step 4).
 - Documentation set under `docs/` (Step 5).

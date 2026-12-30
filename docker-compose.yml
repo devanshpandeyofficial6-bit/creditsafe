@@ -44,5 +44,29 @@ services:
     image: prom/prometheus:v2.54.1
     ports: ["127.0.0.1:9090:9090"]
     volumes: ["./monitoring:/etc/prometheus:ro"]
+  web:
+    image: nginx:1.27.3-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:18080:80"]
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  canary:
+    build: ./canary
+    restart: unless-stopped
+    environment:
+      CANARY_URL: http://web:80
+      CANARY_INTERVAL_SECONDS: "60"
+      CANARY_IDEM_KEY: canary-fixed-key-0001
+      DEMO_TOKEN_B: ${DEMO_TOKEN_B}
+    depends_on:
+      web:
+        condition: service_healthy
 volumes:
   pg:

@@ -13,3 +13,9 @@ groups:
   - alert: HighErrorRate
     expr: 'sum(rate(http_requests_total{status=~"5.."}[2m])) / sum(rate(http_requests_total[2m])) > 0.05'
     for: 1m
+  - alert: CanaryFailing
+    expr: canary_last_success == 0
+    for: 1m
+  - alert: CanaryDown
+    expr: 'up{job="canary"} == 0'
+    for: 1m
