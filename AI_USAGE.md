@@ -1,5 +1,34 @@
-# AI usage
-- Claude: planning, and first version of the API, worker, database and monitoring code.
-- Antigravity: (describe what you used it for)
-## Verified by me
-- (list only what you ran yourself, with results)
+# AI Usage Log
+
+This document records how AI tools were used on `creditsafe` and what was verified directly against the running stack and repository evidence.
+
+## Tools Used
+
+- **Claude:** planning, prompt design, review checklists, and first version of the API, worker, sweeper, database schema (`db/init.sh`), and initial Prometheus monitoring config.
+- **Antigravity (Gemini Helium):**
+  - Organized and indexed original evidence screenshots (`evidence/README.md`).
+  - Executed live `NoWorkers` firing/resolved test and chaos (`kill worker`) test without code changes.
+  - Built `web/` (Nginx proxy, `config.js`, CSP, `textContent`-only UI), `scripts/check_frontend.py`, and `canary/` (Playwright synthetic canary + alerts); executed broken `config.js` tests (`/broken-api` and `http://localhost:8000/api` CSP block).
+  - Applied Nginx dynamic DNS resolver (`resolver 127.0.0.11 valid=10s;`).
+  - Created SHA-pinned `.github/workflows/ci.yml` (`frontend-check`, `gitleaks`, `pip-audit`, `trivy`), minimal `.gitleaks.toml`, and ran throwaway branch fake-secret block proof.
+  - Upgraded `fastapi==0.165.2` + `starlette==1.10.0` to clear 7 `starlette` CVEs found by `pip-audit 2.7.3 --strict`.
+  - Built k6 load tests (`loadtest/baseline.js`, `loadtest/generate_50users.js`), `scripts/seed_loadtest_users.py`, `scripts/scrape_test.py`, Nginx rate limits (`10r/s`, `burst=20 nodelay`, `429`), abuse alerts, and executed 5-worker vs 20-worker comparisons plus authenticated scraping test.
+  - Added localhost-only Grafana provisioning (`monitoring/grafana/`), `tests/test_db_security.py`, and `docs/` set (`findings_register.md`, `postmortem.md`, `runbook.md`, `architecture.md`), plus updated `README.md`.
+
+## Verified by Evidence in This Repo
+
+- `NoWorkers` `FIRING` & resolved: `evidence/10_noworkers_firing.png`, `evidence/11_noworkers_resolved.png`
+- Chaos test (`kill worker`, `job_recovered` for both jobs, ledger reconciled): `evidence/test2_*.txt`
+- Frontend check & CSP block on `http://localhost:8000/api`: `evidence/step2_check_frontend.txt`, `evidence/fix2_localhost_break_test.txt`, `evidence/14_canary_failing_localhost_config.png`
+- Nginx dynamic DNS resolver (`401` after `api` recreate, not `502`): `evidence/fix1_nginx_resolver_test.txt`
+- Secret scan (`gitleaks v8.21.2`, `main` exit `0`, throwaway `eb81f86` blocked exit `1`): `evidence/step3_gitleaks_main.txt`, `evidence/step3_fake_secret_blocked.txt`
+- `pip-audit 2.7.3 --strict` before (`7` CVEs) & after (`0` CVEs) + `smoke.py` 5/5 PASS: `evidence/step3_pip_audit.txt`, `evidence/step3_upgrade_fastapi_starlette.txt`, `evidence/step3_smoke_after_upgrade.txt`
+- k6 rate-limit before/after, scraping tests (unauth + auth, `0` leaks), `HighAuthFailureRate` firing: `evidence/step4_*.txt`, `evidence/15_high_auth_failure_rate_firing.png`
+- 5 vs 20 workers 50-user drain comparison: `evidence/step4_20workers_comparison.md`
+- PostgreSQL `api`-role RLS/RBAC test (5/5 PASS): `evidence/step5_db_security_test.txt`
+
+## Not Yet Verified / Untested
+
+- Grafana dashboard with live data (waiting for `GRAFANA_ADMIN_PASSWORD` to be added to `.env`).
+- Remote GitHub Actions runs (`52842861478`, `52844703725`, `52845203368`) and Trivy image scan output (queued due to active `githubstatus.com` runner incident).
+- Cause of `p95 ≈ 2.0s` API accept latency (open limitation).
