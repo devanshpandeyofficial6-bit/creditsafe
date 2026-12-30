@@ -1,0 +1,15 @@
+groups:
+- name: creditsafe
+  rules:
+  - alert: CreditsUnreconciled
+    expr: credits_unreconciled > 0
+    for: 1m
+  - alert: NoWorkers
+    expr: workers_alive == 0
+    for: 1m
+  - alert: ApiDown
+    expr: 'up{job="api"} == 0'
+    for: 1m
+  - alert: HighErrorRate
+    expr: 'sum(rate(http_requests_total{status=~"5.."}[2m])) / sum(rate(http_requests_total[2m])) > 0.05'
+    for: 1m

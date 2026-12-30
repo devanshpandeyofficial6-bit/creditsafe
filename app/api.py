@@ -1,0 +1,79 @@
+import hashlib, time, uuid
+from fastapi import FastAPI, Header, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from prometheus_client import Counter, Histogram, generate_latest
+from app.common import db, enqueue, log
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+REQS = Counter("http_requests_total", "requests", ["status"])
+LAT = Histogram("http_request_seconds", "latency")
+
+@app.middleware("http")
+async def observe(request: Request, call_next):
+    rid, start = str(uuid.uuid4()), time.time()
+    try:
+        res = await call_next(request)
+    except Exception as e:
+        REQS.labels("500").inc()
+        log("error", request_id=rid, error=type(e).__name__)
+        raise
+    REQS.labels(str(res.status_code)).inc()
+    LAT.observe(time.time() - start)
+    res.headers["X-Request-ID"] = rid
+    log("request", request_id=rid, path=request.url.path, status=res.status_code)
+    return res
+
+def user(cur, auth):
+    token = auth.removeprefix("Bearer ")
+    cur.execute("SELECT id FROM users WHERE token_hash=%s", (hashlib.sha256(token.encode()).hexdigest(),))
+    row = cur.fetchone()
+    if not row:
+        raise HTTPException(401, "unauthorized")
+    cur.execute("SELECT set_config('app.uid', %s, true)", (str(row[0]),))
+    return row[0]
+
+class Generate(BaseModel):
+    prompt: str = Field(min_length=1, max_length=500)
+
+@app.post("/api/generate", status_code=202)
+def generate(body: Generate, authorization: str = Header(""), idempotency_key: str = Header(min_length=8, max_length=80)):
+    with db() as c, c.cursor() as cur:
+        uid = user(cur, authorization)
+        cur.execute("SELECT pg_advisory_xact_lock(%s)", (uid,))  # one spend at a time per user
+        cur.execute("SELECT id FROM jobs WHERE idem_key=%s", (idempotency_key,))
+        old = cur.fetchone()
+        if old:
+            return {"job_id": str(old[0]), "replayed": True}
+        cur.execute("SELECT coalesce(sum(amount),0) FROM ledger")
+        if cur.fetchone()[0] < 1:
+            raise HTTPException(402, "no credits")
+        cur.execute("INSERT INTO jobs(user_id,idem_key,prompt) VALUES (%s,%s,%s) RETURNING id", (uid, idempotency_key, body.prompt))
+        job_id = cur.fetchone()[0]
+        cur.execute("INSERT INTO ledger(user_id,job_id,kind,amount) VALUES (%s,%s,'reserve',-1)", (uid, job_id))
+    try:
+        enqueue(job_id)
+    except Exception:
+        log("enqueue_failed", job_id=str(job_id))  # sweeper re-queues it
+    log("job_created", job_id=str(job_id))
+    return {"job_id": str(job_id), "replayed": False}
+
+@app.get("/api/jobs/{job_id}")
+def job(job_id: uuid.UUID, authorization: str = Header("")):
+    with db() as c, c.cursor() as cur:
+        user(cur, authorization)
+        cur.execute("SELECT status, attempts FROM jobs WHERE id=%s", (job_id,))
+        row = cur.fetchone()
+    if not row:
+        raise HTTPException(404, "not found")
+    return {"status": row[0], "attempts": row[1]}
+
+@app.get("/api/credits")
+def credits(authorization: str = Header("")):
+    with db() as c, c.cursor() as cur:
+        user(cur, authorization)
+        cur.execute("SELECT coalesce(sum(amount),0) FROM ledger")
+        return {"balance": cur.fetchone()[0]}
+
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type="text/plain")

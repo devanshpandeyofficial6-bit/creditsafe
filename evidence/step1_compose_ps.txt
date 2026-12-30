@@ -1,0 +1,11 @@
+﻿NAME                      IMAGE                     COMMAND                  SERVICE      CREATED          STATUS                    PORTS
+creditsafe-api-1          creditsafe-api            "uvicorn app.api:app…"   api          18 minutes ago   Up 18 minutes             127.0.0.1:18000->8000/tcp
+creditsafe-db-1           postgres:16-alpine        "docker-entrypoint.s…"   db           18 minutes ago   Up 18 minutes (healthy)   5432/tcp
+creditsafe-prometheus-1   prom/prometheus:v2.54.1   "/bin/prometheus --c…"   prometheus   18 minutes ago   Up 18 minutes             127.0.0.1:9090->9090/tcp
+creditsafe-redis-1        redis:7-alpine            "docker-entrypoint.s…"   redis        18 minutes ago   Up 18 minutes (healthy)   6379/tcp
+creditsafe-sweeper-1      creditsafe-sweeper        "python -m app.sweep…"   sweeper      18 minutes ago   Up 18 minutes             
+creditsafe-worker-1       creditsafe-worker         "rq worker --url red…"   worker       18 minutes ago   Up 8 minutes              
+creditsafe-worker-2       creditsafe-worker         "rq worker --url red…"   worker       18 minutes ago   Up 8 minutes              
+creditsafe-worker-3       creditsafe-worker         "rq worker --url red…"   worker       18 minutes ago   Up 8 minutes              
+creditsafe-worker-4       creditsafe-worker         "rq worker --url red…"   worker       18 minutes ago   Up 8 minutes              
+creditsafe-worker-5       creditsafe-worker         "rq worker --url red…"   worker       18 minutes ago   Up 8 minutes              
