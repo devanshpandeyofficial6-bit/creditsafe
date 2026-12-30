@@ -1,0 +1,22 @@
+﻿=== PIP-AUDIT 2.7.3 DEPENDENCY SCAN ===
+--- requirements.txt (exit=1) ---
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+System.Management.Automation.RemoteException
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+Found 7 known vulnerabilities in 1 package
+Name      Version ID              Fix Versions
+--------- ------- --------------- ------------
+starlette 0.38.6  PYSEC-2026-161  1.0.1
+starlette 0.38.6  PYSEC-2026-249  1.3.1
+starlette 0.38.6  PYSEC-2026-248  1.3.0
+starlette 0.38.6  PYSEC-2026-1943 0.40.0
+starlette 0.38.6  PYSEC-2026-1941 0.47.2
+starlette 0.38.6  PYSEC-2026-2281 1.1.0
+starlette 0.38.6  PYSEC-2026-2280 1.1.0
+--- canary/requirements.txt (exit=0) ---
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+System.Management.Automation.RemoteException
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+No known vulnerabilities found

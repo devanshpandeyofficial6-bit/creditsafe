@@ -40,9 +40,13 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step2_canary_break_test.txt` | Clean break/restore test of `web/config.js`: break timestamp, canary `HTTP 405` failure logs, `CanaryFailing` `FIRING` at +99.3s, restore timestamp, resolved timestamp, and `canary_ok` recovery log. |
 | `fix1_nginx_resolver_test.txt` | Fix 1: `web/nginx.conf` dynamic `resolver 127.0.0.11 valid=10s;` test — after `docker compose up -d --force-recreate api` + 20s wait, `http://127.0.0.1:18080/api/credits` returned HTTP `401` (`{"detail":"unauthorized"}`), not `502`. |
 | `fix2_localhost_break_test.txt` | Fix 2: `apiBase: "http://localhost:8000/api"` — `check_frontend.py` failed (exit 1), Playwright confirmed browser blocked by CSP (`connect-src 'self'`), `CanaryFailing` fired at +102.4s, restored `"/api"` and resolved cleanly with `canary_ok`. |
+| `step3_gitleaks_main.txt` | Step 3: `gitleaks v8.21.2` scan of `main` full git history with `.gitleaks.toml` (`allowlist` scoped strictly to non-secret `^canary-fixed-key-0001$`) — exit `0`, `no leaks found`. |
+| `step3_pip_audit.txt` | Step 3: `pip-audit 2.7.3` scan — `requirements.txt` exit `1` (7 known vulnerabilities in transitive `starlette 0.38.6` from `fastapi==0.115.0`); `canary/requirements.txt` exit `0` (`No known vulnerabilities found`). |
+| `step3_fake_secret_blocked.txt` | Step 3: Throwaway branch `test/fake-secret-blocked` (`eb81f86`, NEVER merged into `main`) with synthetic `ghp_` fake token — `gitleaks v8.21.2` exited `1` (`BLOCKED`, `RuleID: github-pat`, `Secret: REDACTED`). |
 
 ## Not Yet Captured / Untested
 
-- CI scans and blocked fake-secret PR/branch proof (Step 3).
+- GitHub Actions remote CI run screenshot/logs (not yet pushed; waiting for user OK to push `main` and throwaway branch proof).
+- Trivy image scan output (configured in `.github/workflows/ci.yml` pinned to commit SHA `57a97c7e7821a5776cebc9bb87c984fa69cba8f1`; not yet run locally).
 - k6 50-user baseline, Nginx rate limits + abuse alerts, post-limit k6 run, and scraping test (Step 4).
 - Documentation set under `docs/` (Step 5).
