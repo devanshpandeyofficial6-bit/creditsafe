@@ -1,0 +1,101 @@
+﻿=== STEP 4: 50 DISTINCT SYNTHETIC USERS GENERATE + QUEUE DRAIN ===
+RUN_TAG: lt50-20261231031910
+START_UTC: 2026-12-30T21:49:13Z
+TARGET: http://api:8000/api/generate (bypasses single-IP Nginx rate limit so all 50 distinct users submit 1 job each)
+--- k6 OUTPUT (exit=0) ---
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/generate_50users.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 2m30s max duration (incl. graceful stop):
+              * fifty_users_one_job_each: 1 iterations for each of 50 VUs (maxDuration: 2m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 50/50 VUs, 0 complete and 0 interrupted iterations
+fifty_users_one_job_each   [   0% ] 50 VUs  0m01.0s/2m0s  00/50 iters, 1 per VU
+
+running (0m02.0s), 32/50 VUs, 18 complete and 0 interrupted iterations
+fifty_users_one_job_each   [  36% ] 50 VUs  0m02.0s/2m0s  18/50 iters, 1 per VU
+
+     data_received..................: 13 kB 6.2 kB/s
+     data_sent......................: 14 kB 6.8 kB/s
+     http_req_blocked...............: avg=4.12ms   min=1.92ms   med=4.15ms   max=6.61ms   p(90)=5.21ms   p(95)=5.63ms  
+     http_req_connecting............: avg=1.16ms   min=172.42µs med=679.39µs max=3.55ms   p(90)=2.6ms    p(95)=2.75ms  
+     http_req_duration..............: avg=1.88s    min=1.12s    med=1.98s    max=2.01s    p(90)=2.01s    p(95)=2.01s   
+       { expected_response:true }...: avg=1.88s    min=1.12s    med=1.98s    max=2.01s    p(90)=2.01s    p(95)=2.01s   
+     http_req_failed................: 0.00% 0 out of 50
+     http_req_receiving.............: avg=68.28ms  min=44.87µs  med=23.27ms  max=430.63ms p(90)=260.16ms p(95)=312.37ms
+     http_req_sending...............: avg=583.72µs min=31.45µs  med=482.36µs max=1.68ms   p(90)=1.25ms   p(95)=1.31ms  
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=1.81s    min=1.11s    med=1.95s    max=2.01s    p(90)=2s       p(95)=2.01s   
+     http_reqs......................: 50    24.723093/s
+     iteration_duration.............: avg=1.88s    min=1.13s    med=1.98s    max=2.02s    p(90)=2.01s    p(95)=2.02s   
+     iterations.....................: 50    24.723093/s
+     status_202.....................: 50    24.723093/s
+     vus............................: 32    min=32      max=50
+     vus_max........................: 50    min=50      max=50
+
+
+running (0m02.0s), 00/50 VUs, 50 complete and 0 interrupted iterations
+fifty_users_one_job_each ✓ [ 100% ] 50 VUs  0m02.0s/2m0s  50/50 iters, 1 per VU
+--- QUEUE DRAIN & ALERT MONITOR ---
+PROGRESS [2026-12-30T21:49:17Z +4.1s]: queued|45, running|5
+PROGRESS [2026-12-30T21:49:36Z +23s]: queued|45, running|5
+PROGRESS [2026-12-30T21:49:53Z +39.3s]: queued|45, running|5
+PROGRESS [2026-12-30T21:50:09Z +55.3s]: queued|44, running|5, succeeded|1
+PROGRESS [2026-12-30T21:50:25Z +71.9s]: queued|42, running|5, succeeded|3
+PROGRESS [2026-12-30T21:50:41Z +88s]: queued|41, running|5, succeeded|4
+PROGRESS [2026-12-30T21:50:58Z +104.2s]: queued|39, running|5, succeeded|6
+PROGRESS [2026-12-30T21:51:14Z +120.2s]: queued|39, running|5, succeeded|6
+PROGRESS [2026-12-30T21:51:30Z +136.3s]: queued|38, running|5, succeeded|7
+PROGRESS [2026-12-30T21:51:46Z +152.3s]: queued|38, running|5, succeeded|7
+PROGRESS [2026-12-30T21:52:02Z +168.3s]: queued|34, running|5, succeeded|11
+PROGRESS [2026-12-30T21:52:18Z +184.4s]: queued|33, running|5, succeeded|12
+PROGRESS [2026-12-30T21:52:34Z +200.4s]: queued|32, running|5, succeeded|13
+PROGRESS [2026-12-30T21:52:50Z +216.4s]: queued|31, running|5, succeeded|14
+PROGRESS [2026-12-30T21:53:06Z +232.4s]: queued|30, running|5, succeeded|15
+PROGRESS [2026-12-30T21:53:22Z +248.4s]: queued|27, running|5, succeeded|18
+PROGRESS [2026-12-30T21:53:38Z +264.5s]: queued|27, running|5, succeeded|18
+PROGRESS [2026-12-30T21:53:54Z +280.6s]: queued|26, running|5, succeeded|19
+PROGRESS [2026-12-30T21:54:10Z +296.8s]: queued|23, running|5, succeeded|22
+PROGRESS [2026-12-30T21:54:26Z +312.9s]: queued|21, running|5, succeeded|24
+PROGRESS [2026-12-30T21:54:42Z +328.9s]: queued|21, running|5, succeeded|24
+PROGRESS [2026-12-30T21:54:58Z +344.9s]: queued|21, running|5, succeeded|24
+PROGRESS [2026-12-30T21:55:14Z +361s]: queued|19, running|5, succeeded|26
+PROGRESS [2026-12-30T21:55:31Z +377.3s]: queued|16, running|5, succeeded|29
+PROGRESS [2026-12-30T21:55:47Z +393.3s]: queued|15, running|5, succeeded|30
+PROGRESS [2026-12-30T21:56:03Z +409.4s]: queued|14, running|5, succeeded|31
+PROGRESS [2026-12-30T21:56:19Z +425.4s]: queued|10, running|5, succeeded|35
+PROGRESS [2026-12-30T21:56:35Z +441.7s]: queued|10, running|5, succeeded|35
+PROGRESS [2026-12-30T21:56:51Z +457.7s]: queued|10, running|5, succeeded|35
+PROGRESS [2026-12-30T21:57:07Z +473.9s]: queued|9, running|5, succeeded|36
+PROGRESS [2026-12-30T21:57:23Z +489.9s]: queued|7, running|5, succeeded|38
+PROGRESS [2026-12-30T21:57:39Z +505.9s]: queued|5, running|5, succeeded|40
+PROGRESS [2026-12-30T21:57:55Z +522s]: queued|4, running|5, succeeded|41
+PROGRESS [2026-12-30T21:58:11Z +538.2s]: queued|4, running|5, succeeded|41
+PROGRESS [2026-12-30T21:58:28Z +554.4s]: queued|3, running|5, succeeded|42
+PROGRESS [2026-12-30T21:58:44Z +570.5s]: running|5, succeeded|45
+PROGRESS [2026-12-30T21:59:00Z +586.6s]: running|5, succeeded|45
+PROGRESS [2026-12-30T21:59:16Z +602.7s]: running|3, succeeded|47
+PROGRESS [2026-12-30T21:59:32Z +618.9s]: running|3, succeeded|47
+PROGRESS [2026-12-30T21:59:48Z +635.1s]: running|2, succeeded|48
+ALERT_SEEN [2026-12-30T22:00:04Z +651.2s]: CreditsUnreconciled state=pending activeAt=2026-12-30T21:59:35.09607555Z value=3e+00
+PROGRESS [2026-12-30T22:00:04Z +651.2s]: running|1, succeeded|49
+PROGRESS [2026-12-30T22:00:21Z +667.5s]: succeeded|50
+DRAIN_COMPLETE_UTC: 2026-12-30T22:00:21Z
+TOTAL_DRAIN_SECONDS: 667.5
+--- FINAL RECONCILIATION CHECK ---
+ total_jobs | succeeded | failed | unfinished 
+------------+-----------+--------+------------
+         50 |        50 |      0 |          0
+(1 row)
+
+UNRECONCILED_JOBS: 0
+CLEANUP: removed .loadtest_tokens.json

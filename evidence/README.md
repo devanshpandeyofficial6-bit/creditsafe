@@ -49,6 +49,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step4_k6_baseline.txt` | Step 4: k6 50-VU 30s baseline (no Nginx rate limit) — `3,422` reqs (`112.80/s`), `3,422` `401`s reached FastAPI+DB, `0` `429`s, avg `340.09ms`, p95 `472.73ms`. |
 | `step4_k6_after_ratelimit.txt` | Step 4: k6 50-VU 30s with Nginx rate limit (`10r/s`, `burst=20 nodelay`, HTTP `429`) — `14,643` reqs (`486.68/s`), `320` `401`s reached FastAPI+DB (**90.6% reduction**), `14,323` `429`s blocked at Nginx, avg `1.66ms`, p95 `2.25ms`. |
 | `step4_scraping_test.txt` | Step 4: `scripts/scrape_test.py` (120 concurrent reqs across `/api/jobs/<uuid>` and `/api/credits` on `127.0.0.1:18080`) — `96` HTTP `429`s, `24` `401`s, `0` HTTP `200` leaks, exit `0`. |
+| `step4_50users_generate_and_drain.txt` | Step 4 (50 distinct synthetic users): `scripts/seed_loadtest_users.py` seeded 50 users (10 credits each, tokens in gitignored `.loadtest_tokens.json`, deleted after test). k6 `generate_50users.js` submitted 50 `POST /api/generate` (`50/50` HTTP `202`, `avg=1.88s`, `p95=2.01s`). Queue drained in **`667.5s` (`11m07.5s`)**: `50 succeeded`, `0 failed`, `0 unfinished`, `UNRECONCILED_JOBS: 0`. Alert recorded: `CreditsUnreconciled` entered **`pending`** (`value=3`, `activeAt=2026-12-30T21:59:35Z`) when the last 3 jobs crossed the 10-minute sweeper threshold, then cleared before `firing`. |
 
 ## Not Yet Captured / Untested
 
