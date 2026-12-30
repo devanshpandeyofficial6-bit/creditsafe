@@ -23,6 +23,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 11 | `11_noworkers_resolved.png` | Test 1: Prometheus `/alerts` after `docker compose start worker` at `2026-12-30T20:48:48Z`, captured at `2026-12-30T20:49:22Z`. All 4 alerts back to `Inactive (4)`, `Pending (0)`, `Firing (0)`. | **PASS (Resolved)** |
 | 12 | `12_web_ui_loaded.png` | Step 2: `http://127.0.0.1:18080/` loaded via Nginx (HTTP 200, strict CSP, no tokens shown). Credentials, Generate Job, and Result sections rendered cleanly. | **PASS** |
 | 13 | `13_canary_failing_broken_config.png` | Step 2: Prometheus `/alerts` after breaking `web/config.js` (`apiBase: "/broken-api"`). `CanaryFailing` (`canary_last_success == 0`, `for: 1m`) in **FIRING** (red) state (`Inactive (5)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:01:50.09607555Z`, `Value: 0`. | **PASS (99.3s to FIRING)** |
+| 14 | `14_canary_failing_localhost_config.png` | Fix 2: Prometheus `/alerts` after setting `apiBase: "http://localhost:8000/api"` in `web/config.js`. Request blocked by CSP (`connect-src 'self'`). `CanaryFailing` in **FIRING** (red) state (`Inactive (5)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:11:05.09607555Z`, `Value: 0`. | **PASS (102.4s to FIRING)** |
 
 ## Command Outputs
 
@@ -37,6 +38,8 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `test2_ledger.txt` | `psql` output of `select * from ledger order by id` after Test 2 (10 rows; both Test 2 jobs reconciled with exactly one `settle` or `release`). |
 | `step2_check_frontend.txt` | Output of `python scripts/check_frontend.py` (`PASS: checked 5 file(s) in web/...`). |
 | `step2_canary_break_test.txt` | Clean break/restore test of `web/config.js`: break timestamp, canary `HTTP 405` failure logs, `CanaryFailing` `FIRING` at +99.3s, restore timestamp, resolved timestamp, and `canary_ok` recovery log. |
+| `fix1_nginx_resolver_test.txt` | Fix 1: `web/nginx.conf` dynamic `resolver 127.0.0.11 valid=10s;` test — after `docker compose up -d --force-recreate api` + 20s wait, `http://127.0.0.1:18080/api/credits` returned HTTP `401` (`{"detail":"unauthorized"}`), not `502`. |
+| `fix2_localhost_break_test.txt` | Fix 2: `apiBase: "http://localhost:8000/api"` — `check_frontend.py` failed (exit 1), Playwright confirmed browser blocked by CSP (`connect-src 'self'`), `CanaryFailing` fired at +102.4s, restored `"/api"` and resolved cleanly with `canary_ok`. |
 
 ## Not Yet Captured / Untested
 

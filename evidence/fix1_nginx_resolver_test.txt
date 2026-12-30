@@ -1,0 +1,7 @@
+﻿=== FIX 1: NGINX DYNAMIC RESOLVER TEST ===
+START_UTC: 2026-12-30T21:09:51Z
+CHECK_FRONTEND: PASS: checked 5 file(s) in web/ (no localhost/127.0.0.1, no unsafe DOM sinks, config.js defines apiBase)
+ACTION: docker compose restart web && docker compose up -d --force-recreate api && sleep 20
+AFTER_API_RECREATE_HTTP_CODE: 401
+AFTER_API_RECREATE_BODY: {"detail":"unauthorized"}
+END_UTC: 2026-12-30T21:10:18Z

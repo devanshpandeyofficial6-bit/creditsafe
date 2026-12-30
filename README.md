@@ -20,4 +20,4 @@ reserve (-1) when the job is created, then exactly one of settle (0) or release 
 `docker compose down -v` deletes all data. Needed after changing db/init.sh or .env passwords.
 
 ## Known limitations
-No frontend, canary, Grafana dashboard, rate limits, CI scans or load test yet. Demo tokens stand in for real login.
+No Grafana dashboard, rate limits, CI scans or load test yet. Demo tokens stand in for real login. The Playwright canary replays one fixed idempotency key, so it tests the page and Generate request, not queue or worker processing.
