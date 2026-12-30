@@ -1,0 +1,9 @@
+﻿=== tests/smoke.py AFTER fastapi/starlette UPGRADE ===
+START_UTC: 2026-12-30T21:38:32Z
+PASS no double charge
+PASS user B cannot read A's job
+PASS job succeeded
+PASS job failed
+PASS failed job refunded
+EXIT_CODE: 0
+END_UTC: 2026-12-30T21:41:39Z

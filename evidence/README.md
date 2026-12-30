@@ -43,6 +43,8 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step3_gitleaks_main.txt` | Step 3: `gitleaks v8.21.2` scan of `main` full git history with `.gitleaks.toml` (`allowlist` scoped strictly to non-secret `^canary-fixed-key-0001$`) — exit `0`, `no leaks found`. |
 | `step3_pip_audit.txt` | Step 3: `pip-audit 2.7.3` scan — `requirements.txt` exit `1` (7 known vulnerabilities in transitive `starlette 0.38.6` from `fastapi==0.115.0`); `canary/requirements.txt` exit `0` (`No known vulnerabilities found`). |
 | `step3_fake_secret_blocked.txt` | Step 3: Throwaway branch `test/fake-secret-blocked` (`eb81f86`, NEVER merged into `main`) with synthetic `ghp_` fake token — `gitleaks v8.21.2` exited `1` (`BLOCKED`, `RuleID: github-pat`, `Secret: REDACTED`). |
+| `step3_upgrade_fastapi_starlette.txt` | Step 3 (Sub-step 4): Pinned `fastapi==0.165.2` + `starlette==1.10.0` (resolved `pydantic==2.14.4`), rebuilt stack, verified `/metrics` HTTP `200`, `canary_ok` (no `web` restart needed thanks to Fix 1), and `pip-audit 2.7.3 --strict` exited `0` (`No known vulnerabilities found`) for both `requirements.txt` and `canary/requirements.txt`. |
+| `step3_smoke_after_upgrade.txt` | Step 3 (Sub-step 4): `tests/smoke.py` after upgrade — all 5 `PASS` lines, exit `0`. |
 
 ## Not Yet Captured / Untested
 
