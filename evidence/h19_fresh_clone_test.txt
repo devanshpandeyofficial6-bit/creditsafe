@@ -1,0 +1,58 @@
+=== FRESH CLONE TEST 2027-01-01T01:45:42.2042998+05:30 ===
+--- MIGRATIONS ON FRESH DB ---
+db-1  | Applying migration: /migrations/001_harden_users.sql
+db-1  | Applying migration: /migrations/002_user_roles.sql
+db-1  | Applying migration: /migrations/003_auth_sessions.sql
+--- TABLES & FUNCTIONS ---
+             List of relations
+ Schema |       Name       | Type  | Owner 
+--------+------------------+-------+-------
+ public | auth_credentials | table | owner
+ public | auth_sessions    | table | owner
+ public | jobs             | table | owner
+ public | ledger           | table | owner
+ public | users            | table | owner
+(5 rows)
+
+                                                                                                       List of functions
+ Schema |         Name         |                                                   Result data type                                                    |                       Argument data types                       | Type 
+--------+----------------------+-----------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------+------
+ public | create_auth_session  | timestamp with time zone                                                                                              | p_user_id integer, p_token_hash text, p_ttl_seconds integer     | func
+ public | get_login_record     | TABLE(user_id integer, role text, password_hash text, failed_attempts integer, locked_until timestamp with time zone) | p_username text                                                 | func
+ public | lookup_auth_session  | TABLE(user_id integer, role text)                                                                                     | p_token_hash text                                               | func
+ public | lookup_user          | TABLE(id integer, role text)                                                                                          | p_token_hash text                                               | func
+ public | lookup_user_id       | integer                                                                                                               | p_token_hash text                                               | func
+ public | record_login_failure | TABLE(failed_attempts integer, locked_until timestamp with time zone)                                                 | p_username text, p_max_attempts integer, p_lock_seconds integer | func
+ public | record_login_success | void                                                                                                                  | p_username text                                                 | func
+ public | revoke_auth_session  | boolean                                                                                                               | p_token_hash text                                               | func
+(8 rows)
+
+--- API CHECK THROUGH 28080 ---
+fresh_web_http=200
+fresh_api_unauth_http=401
+fresh_https_http=200
+--- TEARDOWN FRESH PROJECT ONLY ---
+ Container creditsafe-fresh-worker-1 Stopping 
+ Container creditsafe-fresh-web-1 Stopping 
+ Container creditsafe-fresh-web-1 Stopped 
+ Container creditsafe-fresh-web-1 Removing 
+ Container creditsafe-fresh-worker-1 Stopped 
+ Container creditsafe-fresh-worker-1 Removing 
+ Container creditsafe-fresh-web-1 Removed 
+ Container creditsafe-fresh-api-1 Stopping 
+ Container creditsafe-fresh-worker-1 Removed 
+ Container creditsafe-fresh-api-1 Stopped 
+ Container creditsafe-fresh-api-1 Removing 
+ Container creditsafe-fresh-api-1 Removed 
+ Container creditsafe-fresh-redis-1 Stopping 
+ Container creditsafe-fresh-db-1 Stopping 
+ Container creditsafe-fresh-db-1 Stopped 
+ Container creditsafe-fresh-db-1 Removing 
+ Container creditsafe-fresh-redis-1 Stopped 
+ Container creditsafe-fresh-redis-1 Removing 
+ Container creditsafe-fresh-db-1 Removed 
+ Container creditsafe-fresh-redis-1 Removed 
+ Network creditsafe-fresh_default Removing 
+ Volume creditsafe-fresh_pg Removing 
+ Volume creditsafe-fresh_pg Removed 
+ Network creditsafe-fresh_default Removed 
