@@ -1,0 +1,79 @@
+=== FIX 2: K6 POST /api/generate p95 BEFORE vs AFTER psycopg-pool 2027-01-01T02:56:08.6582223+05:30 ===
+environment: host=Windows Docker Desktop, network=creditsafe_default, target=http://api:8000/api/generate, k6=grafana/k6:0.55.2, vus=50, iterations=1 each, workers=20, uvicorn_workers=1, queue_empty_before_each=true
+OK: seeded 50 synthetic users (10 credits each); tokens saved to gitignored .loadtest_tokens.json
+--- BEFORE (unpooled psycopg.connect) ---
+
+         /\      Grafana   /??/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ??\ 
+  /          \   |   (  |  (?)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/generate_50users.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 2m30s max duration (incl. graceful stop):
+              * fifty_users_one_job_each: 1 iterations for each of 50 VUs (maxDuration: 2m0s, gracefulStop: 30s)
+
+
+running (0m01.0s), 38/50 VUs, 12 complete and 0 interrupted iterations
+fifty_users_one_job_each   [  24% ] 50 VUs  0m01.0s/2m0s  12/50 iters, 1 per VU
+
+     data_received..................: 13 kB 9.2 kB/s
+     data_sent......................: 13 kB 9.7 kB/s
+     http_req_blocked...............: avg=4.99ms   min=1.92ms   med=4.94ms   max=9.11ms   p(90)=6.33ms   p(95)=7.46ms  
+     http_req_connecting............: avg=685.57탎 min=119.61탎 med=324.15탎 max=3.58ms   p(90)=1.77ms   p(95)=1.86ms  
+     http_req_duration..............: avg=1.16s    min=749.95ms med=1.19s    max=1.33s    p(90)=1.32s    p(95)=1.33s   
+       { expected_response:true }...: avg=1.16s    min=749.95ms med=1.19s    max=1.33s    p(90)=1.32s    p(95)=1.33s   
+     http_req_failed................: 0.00% 0 out of 50
+     http_req_receiving.............: avg=44.29ms  min=106.66탎 med=32.12ms  max=179.02ms p(90)=128.63ms p(95)=158.79ms
+     http_req_sending...............: avg=1.85ms   min=42.97탎  med=370.79탎 max=4.54ms   p(90)=4.15ms   p(95)=4.19ms  
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=1.11s    min=745.98ms med=1.11s    max=1.33s    p(90)=1.32s    p(95)=1.32s   
+     http_reqs......................: 50    37.147464/s
+     iteration_duration.............: avg=1.16s    min=759.61ms med=1.2s     max=1.34s    p(90)=1.33s    p(95)=1.33s   
+     iterations.....................: 50    37.147464/s
+     status_202.....................: 50    37.147464/s
+     vus............................: 34    min=34      max=34
+     vus_max........................: 50    min=50      max=50
+
+
+running (0m01.3s), 00/50 VUs, 50 complete and 0 interrupted iterations
+fifty_users_one_job_each ? [ 100% ] 50 VUs  0m01.3s/2m0s  50/50 iters, 1 per VU
+OK: seeded 50 synthetic users (10 credits each); tokens saved to gitignored .loadtest_tokens.json
+--- AFTER (psycopg-pool==3.3.4, min_size=1, max_size=20) ---
+
+         /\      Grafana   /??/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ??\ 
+  /          \   |   (  |  (?)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/generate_50users.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 2m30s max duration (incl. graceful stop):
+              * fifty_users_one_job_each: 1 iterations for each of 50 VUs (maxDuration: 2m0s, gracefulStop: 30s)
+
+
+     data_received..................: 13 kB 16 kB/s
+     data_sent......................: 13 kB 16 kB/s
+     http_req_blocked...............: avg=2.98ms   min=1.9ms   med=2.86ms   max=4.52ms   p(90)=3.5ms    p(95)=3.56ms  
+     http_req_connecting............: avg=506.62탎 min=35.88탎 med=206.47탎 max=1.72ms   p(90)=1.29ms   p(95)=1.39ms  
+     http_req_duration..............: avg=511.53ms min=90.27ms med=519.91ms max=793.91ms p(90)=779.89ms p(95)=788.31ms
+       { expected_response:true }...: avg=511.53ms min=90.27ms med=519.91ms max=793.91ms p(90)=779.89ms p(95)=788.31ms
+     http_req_failed................: 0.00% 0 out of 50
+     http_req_receiving.............: avg=4.2ms    min=98.84탎 med=2.29ms   max=24.22ms  p(90)=9.54ms   p(95)=17.47ms 
+     http_req_sending...............: avg=822.49탎 min=23.05탎 med=667.89탎 max=2.31ms   p(90)=2.08ms   p(95)=2.23ms  
+     http_req_tls_handshaking.......: avg=0s       min=0s      med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=506.51ms min=89.3ms  med=514.86ms max=793.07ms p(90)=777.21ms p(95)=785.42ms
+     http_reqs......................: 50    62.606481/s
+     iteration_duration.............: avg=514.97ms min=95.69ms med=523.52ms max=797.56ms p(90)=782.95ms p(95)=792.16ms
+     iterations.....................: 50    62.606481/s
+     status_202.....................: 50    62.606481/s
+
+
+running (0m00.8s), 00/50 VUs, 50 complete and 0 interrupted iterations
+fifty_users_one_job_each ? [ 100% ] 50 VUs  0m00.8s/2m0s  50/50 iters, 1 per VU
