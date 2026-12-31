@@ -1,16 +1,33 @@
 """Reconciles abandoned jobs and exports business metrics."""
+from datetime import datetime, timezone
 import time
 from prometheus_client import Counter, Gauge, start_http_server
 from rq import Worker
 from app.common import db, enqueue, log, queue, redis
 from app.worker import finish, MAX_ATTEMPTS
 
+HEARTBEAT_MAX_AGE_SECONDS = 90
+
 QLEN = Gauge("queue_length", "waiting jobs")
-WORKERS = Gauge("workers_alive", "registered workers")
+WORKERS = Gauge("workers_alive", "registered workers with recent heartbeat")
 JOBS = Gauge("jobs", "jobs by status", ["status"])
 BAD = Gauge("credits_unreconciled", "failed without refund, or unfinished over 10 min")
 SWEEP_ERRORS = Counter("sweeper_errors_total", "total failed sweeper cycles")
 SWEEP_LAST_OK = Gauge("sweeper_last_success_timestamp_seconds", "unix timestamp of last successful sweep")
+
+def count_alive_workers() -> int:
+    """Count only RQ workers whose Redis hash exists and whose heartbeat is recent."""
+    now = datetime.now(timezone.utc)
+    alive = 0
+    for w in Worker.all(connection=redis):
+        hb = w.last_heartbeat
+        if hb is None:
+            continue
+        if hb.tzinfo is None:
+            hb = hb.replace(tzinfo=timezone.utc)
+        if (now - hb).total_seconds() <= HEARTBEAT_MAX_AGE_SECONDS:
+            alive += 1
+    return alive
 
 def sweep():
     with db() as c, c.cursor() as cur:
@@ -36,7 +53,7 @@ def sweep():
           OR (status IN ('queued','running') AND created_at < now()-interval '10 minutes')""")
         BAD.set(cur.fetchone()[0])
     QLEN.set(len(queue))
-    WORKERS.set(Worker.count(connection=redis))
+    WORKERS.set(count_alive_workers())
 
 if __name__ == "__main__":
     start_http_server(9100)

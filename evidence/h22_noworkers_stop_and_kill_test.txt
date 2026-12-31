@@ -1,0 +1,64 @@
+=== NOWORKERS STOP & KILL TEST 2027-01-01T02:31:57.3218106+05:30 ===
+--- TEST 1: docker compose stop worker ---
+stop_start=2027-01-01T02:31:57.3503643+05:30
+t+13.4s workers_alive=20 NoWorkers=
+t+23.4s workers_alive=0 NoWorkers=
+t+33.4s workers_alive=0 NoWorkers=
+t+43.5s workers_alive=0 NoWorkers=pending
+t+53.5s workers_alive=0 NoWorkers=pending
+t+63.6s workers_alive=0 NoWorkers=pending
+t+73.6s workers_alive=0 NoWorkers=pending
+t+83.6s workers_alive=0 NoWorkers=pending
+t+93.7s workers_alive=0 NoWorkers=pending
+t+103.7s workers_alive=0 NoWorkers=firing
+test1_fired=True
+--- TEST 1 DISCORD LOG (firing) ---
+alert-logger-1  | {"ts": 1798751014.7328691, "event": "alertmanager_webhook", "path": "/alerts", "payload": {"receiver": "local-webhook-logger", "status": "firing", "alerts": [{"status": "firing", "labels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "annotations": {}, "startsAt": "2026-12-31T21:03:20.096Z", "endsAt": "0001-01-01T00:00:00Z", "generatorURL": "http://02bde764ef12:9090/graph?g0.expr=workers_alive+%3D%3D+0+and+%28time%28%29+-+sweeper_last_success_timestamp_seconds%29+%3C+60&g0.tab=1", "fingerprint": "cd726a70cd4b8dae"}], "groupLabels": {}, "commonLabels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "commonAnnotations": {}, "externalURL": "http://6ce5766e05df:9093", "version": "4", "groupKey": "{}:{}", "truncatedAlerts": 0}}
+alert-logger-1  | {"ts": 1798751015.3975267, "event": "discord_forward_ok", "http": 204}
+--- TEST 1 START WORKER ---
+resolve+16.7s workers_alive=0 NoWorkers=firing
+resolve+26.7s workers_alive=20 NoWorkers=firing
+resolve+36.7s workers_alive=20 NoWorkers=firing
+resolve+46.8s workers_alive=20 NoWorkers=
+test1_resolved=True
+--- TEST 1 DISCORD LOG (resolved) ---
+alert-logger-1  | {"ts": 1798751014.7328691, "event": "alertmanager_webhook", "path": "/alerts", "payload": {"receiver": "local-webhook-logger", "status": "firing", "alerts": [{"status": "firing", "labels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "annotations": {}, "startsAt": "2026-12-31T21:03:20.096Z", "endsAt": "0001-01-01T00:00:00Z", "generatorURL": "http://02bde764ef12:9090/graph?g0.expr=workers_alive+%3D%3D+0+and+%28time%28%29+-+sweeper_last_success_timestamp_seconds%29+%3C+60&g0.tab=1", "fingerprint": "cd726a70cd4b8dae"}], "groupLabels": {}, "commonLabels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "commonAnnotations": {}, "externalURL": "http://6ce5766e05df:9093", "version": "4", "groupKey": "{}:{}", "truncatedAlerts": 0}}
+alert-logger-1  | {"ts": 1798751015.3975267, "event": "discord_forward_ok", "http": 204}
+alert-logger-1  | {"ts": 1798751089.711151, "event": "alertmanager_webhook", "path": "/alerts", "payload": {"receiver": "local-webhook-logger", "status": "resolved", "alerts": [{"status": "resolved", "labels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "annotations": {}, "startsAt": "2026-12-31T21:03:20.096Z", "endsAt": "2026-12-31T21:04:35.096Z", "generatorURL": "http://02bde764ef12:9090/graph?g0.expr=workers_alive+%3D%3D+0+and+%28time%28%29+-+sweeper_last_success_timestamp_seconds%29+%3C+60&g0.tab=1", "fingerprint": "cd726a70cd4b8dae"}], "groupLabels": {}, "commonLabels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "commonAnnotations": {}, "externalURL": "http://6ce5766e05df:9093", "version": "4", "groupKey": "{}:{}", "truncatedAlerts": 0}}
+alert-logger-1  | {"ts": 1798751090.2738035, "event": "discord_forward_ok", "http": 204}
+--- TEST 2: docker compose kill worker (SIGKILL) ---
+kill_start=2027-01-01T02:35:27.5752821+05:30
+kill+13s workers_alive=20 NoWorkers=
+kill+23s workers_alive=20 NoWorkers=
+kill+33s workers_alive=20 NoWorkers=
+kill+43.1s workers_alive=20 NoWorkers=
+kill+53.1s workers_alive=20 NoWorkers=
+kill+63.1s workers_alive=20 NoWorkers=
+kill+73.1s workers_alive=20 NoWorkers=
+kill+83.2s workers_alive=0 NoWorkers=
+kill+93.2s workers_alive=0 NoWorkers=
+kill+103.2s workers_alive=0 NoWorkers=pending
+kill+113.2s workers_alive=0 NoWorkers=pending
+kill+123.3s workers_alive=0 NoWorkers=pending
+kill+133.3s workers_alive=0 NoWorkers=pending
+kill+143.3s workers_alive=0 NoWorkers=pending
+kill+153.3s workers_alive=0 NoWorkers=pending
+kill+163.3s workers_alive=0 NoWorkers=firing
+test2_fired=True
+--- TEST 2 DISCORD LOG (firing) ---
+alert-logger-1  | {"ts": 1798751284.682116, "event": "alertmanager_webhook", "path": "/alerts", "payload": {"receiver": "local-webhook-logger", "status": "firing", "alerts": [{"status": "firing", "labels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "annotations": {}, "startsAt": "2026-12-31T21:07:50.096Z", "endsAt": "0001-01-01T00:00:00Z", "generatorURL": "http://02bde764ef12:9090/graph?g0.expr=workers_alive+%3D%3D+0+and+%28time%28%29+-+sweeper_last_success_timestamp_seconds%29+%3C+60&g0.tab=1", "fingerprint": "cd726a70cd4b8dae"}], "groupLabels": {}, "commonLabels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "commonAnnotations": {}, "externalURL": "http://6ce5766e05df:9093", "version": "4", "groupKey": "{}:{}", "truncatedAlerts": 0}}
+alert-logger-1  | {"ts": 1798751285.2180018, "event": "discord_forward_ok", "http": 204}
+--- TEST 2 UP WORKER ---
+resolve+16.9s workers_alive=0 NoWorkers=firing
+resolve+26.9s workers_alive=20 NoWorkers=firing
+resolve+36.9s workers_alive=20 NoWorkers=firing
+resolve+46.9s workers_alive=20 NoWorkers=
+test2_resolved=True
+--- TEST 2 DISCORD LOG (resolved) ---
+alert-logger-1  | {"ts": 1798751359.6722305, "event": "alertmanager_webhook", "path": "/alerts", "payload": {"receiver": "local-webhook-logger", "status": "resolved", "alerts": [{"status": "resolved", "labels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "annotations": {}, "startsAt": "2026-12-31T21:07:50.096Z", "endsAt": "2026-12-31T21:09:05.096Z", "generatorURL": "http://02bde764ef12:9090/graph?g0.expr=workers_alive+%3D%3D+0+and+%28time%28%29+-+sweeper_last_success_timestamp_seconds%29+%3C+60&g0.tab=1", "fingerprint": "cd726a70cd4b8dae"}], "groupLabels": {}, "commonLabels": {"alertname": "NoWorkers", "instance": "sweeper:9100", "job": "sweeper"}, "commonAnnotations": {}, "externalURL": "http://6ce5766e05df:9093", "version": "4", "groupKey": "{}:{}", "truncatedAlerts": 0}}
+alert-logger-1  | {"ts": 1798751360.173902, "event": "discord_forward_ok", "http": 204}
+--- POST-FIX VERIFICATION ---
+test_auth_exit=0 (7/7 PASS)
+fast_canary=canary_ok http=202 duration_s=1.614
+deep_canary_exit=0 status=succeeded duration_s=45.252
+smoke_exit=0 (5/5 PASS)

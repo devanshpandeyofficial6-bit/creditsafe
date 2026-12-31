@@ -36,7 +36,7 @@ services:
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_healthy}}
   worker:
     <<: *app
-    command: ["python", "-c", "from rq import Worker; from app.common import redis; Worker(['jobs'], connection=redis).work()"]
+    command: ["python", "-c", "from rq import Worker; from app.common import redis; Worker(['jobs'], connection=redis, default_worker_ttl=60, job_monitoring_interval=15).work()"]
     deploy: {replicas: 20}
     environment:
       DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@db/creditsafe
