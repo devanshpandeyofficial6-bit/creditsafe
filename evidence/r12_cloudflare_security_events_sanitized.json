@@ -1,0 +1,233 @@
+[
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a2cabcaa8"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a1da616e3"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a1bf20c2e"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a1b9b123b"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a1b2896b4"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a1acd74f6"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a1a2a1f8f"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a195eabaa"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a19112faa"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc28a0fe38aec"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289fffd71b0"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289ef9a4621"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289ef0fa437"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289ee288af8"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289ea47c9b2"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289e81fefe6"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289df1eaa33"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289db04a346"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289ccf074de"
+ },
+ {
+  "datetime": "2026-12-31T22:35:53Z",
+  "action": "block",
+  "source": "ratelimit",
+  "description": "API rate limit",
+  "clientRequestHTTPMethodName": "GET",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/api/credits",
+  "userAgent": "CreditSafe-WAFTest/1.0",
+  "rayName": "a72cc289cb39b7d1"
+ },
+ {
+  "datetime": "2026-12-31T22:20:32Z",
+  "action": "block",
+  "source": "firewallManaged",
+  "description": "React - RCE - CVE:CVE-2025-55182",
+  "clientRequestHTTPMethodName": "POST",
+  "clientRequestHTTPHost": "creditsafe.dpdns.org",
+  "clientRequestPath": "/",
+  "userAgent": "",
+  "rayName": "a72cac0e9edc0cfb"
+ }
+]
