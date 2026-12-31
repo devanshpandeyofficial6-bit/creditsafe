@@ -124,7 +124,7 @@
       });
       httpStatus.textContent = String(res.status);
       if (!res.ok) {
-        balanceValue.textContent = "-";
+        balanceValue.textContent = "enter token";
         setStatus("Balance check failed (HTTP " + res.status + ").", res.status);
         return;
       }
