@@ -5,7 +5,13 @@ groups:
     expr: credits_unreconciled > 0
     for: 1m
   - alert: NoWorkers
-    expr: workers_alive == 0
+    expr: 'workers_alive == 0 and (time() - sweeper_last_success_timestamp_seconds) < 60'
+    for: 1m
+  - alert: SweeperFailing
+    expr: 'increase(sweeper_errors_total[2m]) > 0 or (time() - sweeper_last_success_timestamp_seconds) > 60'
+    for: 30s
+  - alert: SweeperDown
+    expr: 'up{job="sweeper"} == 0'
     for: 1m
   - alert: ApiDown
     expr: 'up{job="api"} == 0'
