@@ -105,8 +105,8 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 - **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` and was verified via an approved run (`53053205976`, `evidence/t04_deploy_approval_dryrun.txt`), labelled **dry-run only** (no cloud host attached).
 - **Public repository note:** fictional proprietary worker prompt template in `app/worker.py` is a placeholder only; real proprietary prompts must never be committed to a public repo.
 - **Additional known limitations:**
-  - **Demo tokens:** static `DEMO_TOKEN_A`/`DEMO_TOKEN_B` remain enabled for backwards compatibility with the demo UI and smoke tests (alongside `argon2` login + expiring sessions).
+  - **Demo tokens:** static `DEMO_TOKEN_A`/`DEMO_TOKEN_B` are now gated behind `ENABLE_DEMO_TOKENS` (defaults to `true` for local demo UI and smoke tests; set `ENABLE_DEMO_TOKENS=false` in production to reject static bearer tokens and require `argon2id` `auth_sessions` from `/api/auth/login`). Verified both modes in `evidence/t06_demo_token_flag_test.txt`.
   - **Single host:** all services run on one local Docker Desktop host (no multi-AZ failover or managed DB/Redis).
-  - **`.env` secrets:** secrets are stored in a local gitignored `.env` file with no KMS/Vault or automated rotation.
+  - **`.env` secrets:** secrets are stored in a local gitignored `.env` file with no KMS/Vault or automated rotation. See [Production Secrets & KMS Migration Path](docs/runbook.md#4-production-secrets--kms-migration-path) for the production rollout plan.
   - **Slow or distributed abuse:** per-IP rate limits (`Nginx` and `Cloudflare` free tier) do not fully stop slow-rate or distributed multi-IP scraping/lockout attempts.
   - **Unknown deduction mechanism (fictional incident):** the postmortem brief does not establish how credits were deducted when requests targeted `http://localhost:8000/api`; orphaned deductions (`job_id IS NULL`) require separate reconciliation (`docs/postmortem.md`).

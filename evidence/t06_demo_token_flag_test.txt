@@ -1,0 +1,32 @@
+﻿=== t06: ENABLE_DEMO_TOKENS Flag Test ===
+Timestamp: 2027-01-01T05:14:30+05:30
+
+--- 1. ENABLE_DEMO_TOKENS=true (default live api): python tests/test_auth.py ---
+SETUP: created temp user id=733 username=auth_test_967bb121 hash_prefix=$argon2id$
+PASS: wrong password returns 401
+PASS: correct password returns 200 with expiring session (role=user)
+PASS: session accesses /api/credits (200) and gets 403 on /api/admin/summary
+PASS: logout revokes session (401 after logout)
+PASS: expired session returns 401
+PASS: lockout returns uniform 401 'invalid credentials' ([401, 401, 401, 401, 401]) and blocks correct password (401)
+PASS: api role denied direct SELECT on auth_credentials and auth_sessions
+CLEANUP: removed temp user id=733
+
+--- 2. ENABLE_DEMO_TOKENS=true (default live api): python tests/test_idempotency_conflict.py ---
+PASS: initial request 202 replayed=False job_id=3610ba32-754b-427f-92ef-f8e7929bbe42 balance=4
+PASS: same key + same prompt returns 202 replayed=True same job_id balance=4
+PASS: same key + different prompt returns 409 (idempotency key already used with a different prompt) balance=4
+CLEANUP: removed temp user id=734
+
+--- 3. ENABLE_DEMO_TOKENS=false (isolated in-process check against live DB) ---
+PASS static demo token rejected: HTTP 401 (unauthorized)
+PASS auth_sessions token accepted: user_id=1, role=user
+PASS temporary test session revoked
+PASS ENABLE_DEMO_TOKENS=false verified against live DB
+
+--- 4. Canary status ---
+canary-1  | {"ts": 1798760440.3381636, "event": "canary_ok", "duration_s": 1.786, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798760502.0175583, "event": "canary_ok", "duration_s": 1.685, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798760563.74252, "event": "canary_ok", "duration_s": 1.731, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798760625.6945436, "event": "canary_ok", "duration_s": 1.958, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798760688.1964154, "event": "canary_ok", "duration_s": 2.507, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}

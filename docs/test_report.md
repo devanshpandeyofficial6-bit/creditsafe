@@ -60,3 +60,5 @@ From `evidence/t05_k6_p95_3x_before_after.txt` (superseding the single-run `r02`
 - Connection pooling showed no clear HTTP `p95` improvement across `3×` runs each way while running `1` `uvicorn` worker.
 - Stricter `/api/auth/login` rate limit reduces single-IP deliberate lockout but does not eliminate distributed-IP lockout.
 - `deploy.yml` is a dry-run workflow only (no cloud host attached).
+- `ENABLE_DEMO_TOKENS=false` rejects static demo bearer tokens while preserving `argon2id` `auth_sessions` (`evidence/t06_demo_token_flag_test.txt`).
+- Cloudflare Free-plan Bot Fight Mode did not challenge 6 simple scripted HTTP requests (`evidence/t07_bot_fight_mode_test.txt`; `cf-mitigated=None`).
