@@ -22,7 +22,7 @@ These gates match what `.github/workflows/ci.yml` actually enforces on every pus
 - `python tests/test_db_security.py` — 5/5 PostgreSQL `api`-role RLS/RBAC invariants.
 - `docker compose exec -T api python -u tests/smoke.py` — end-to-end idempotency, tenant isolation, and refund verification.
 - `docker compose logs --tail 20 canary` — confirm `canary_ok` (`http=202`).
-- `http://localhost:9090/alerts` — confirm all 14 alert rules are `inactive`.
+- `http://localhost:9090/alerts` — confirm all 16 alert rules are `inactive`.
 
 ## Notes
 
