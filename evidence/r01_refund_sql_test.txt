@@ -1,0 +1,65 @@
+=== FIX 1: REFUND SQL SCRATCH DB TEST 2027-01-01T02:51:29.2006366+05:30 ===
+NOTICE:  database "creditsafe_refund_scratch" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+You are now connected to database "creditsafe_refund_scratch" as user "owner".
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+INSERT 0 1
+INSERT 0 1
+INSERT 0 5
+INSERT 0 7
+--- STEP 1: READ-ONLY CANDIDATE AUDIT (expect 2: k-queued and k-running) ---
+ reserve_id | user_id |                job_id                | refund_amount | status  |       created_at       
+------------+---------+--------------------------------------+---------------+---------+------------------------
+          6 |       1 | 00000000-0000-0000-0000-000000000003 |             1 | queued  | 2026-12-25 06:30:00+00
+          7 |       1 | 00000000-0000-0000-0000-000000000004 |             1 | running | 2026-12-25 07:00:00+00
+(2 rows)
+
+--- STEP 2: DRY RUN (ROLLBACK, expect INSERT 0 2) ---
+BEGIN
+INSERT 0 2
+ROLLBACK
+--- AFTER DRY RUN (expect k-queued and k-running still unchanged, 0 new release rows) ---
+                  id                  | idem_key  |  status   
+--------------------------------------+-----------+-----------
+ 00000000-0000-0000-0000-000000000005 | k-outside | queued
+ 00000000-0000-0000-0000-000000000003 | k-queued  | queued
+ 00000000-0000-0000-0000-000000000002 | k-rel     | failed
+ 00000000-0000-0000-0000-000000000004 | k-running | running
+ 00000000-0000-0000-0000-000000000001 | k-succ    | succeeded
+(5 rows)
+
+ release_count_after_dryrun 
+----------------------------
+                          1
+(1 row)
+
+--- STEP 3a: COMMIT RUN (expect INSERT 0 2) ---
+BEGIN
+INSERT 0 2
+COMMIT
+--- STEP 3b: SECOND RUN (IDEMPOTENCY CHECK, expect INSERT 0 0) ---
+BEGIN
+INSERT 0 0
+COMMIT
+--- FINAL STATE (k-queued & k-running failed+released; k-succ settled; k-outside untouched; balance=98) ---
+                  id                  | idem_key  |  status   
+--------------------------------------+-----------+-----------
+ 00000000-0000-0000-0000-000000000005 | k-outside | queued
+ 00000000-0000-0000-0000-000000000003 | k-queued  | failed
+ 00000000-0000-0000-0000-000000000002 | k-rel     | failed
+ 00000000-0000-0000-0000-000000000004 | k-running | failed
+ 00000000-0000-0000-0000-000000000001 | k-succ    | succeeded
+(5 rows)
+
+ final_balance 
+---------------
+            98
+(1 row)
+
+You are now connected to database "postgres" as user "owner".
+DROP DATABASE
+exit=0
