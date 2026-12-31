@@ -3,11 +3,13 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, InvalidHashError
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from prometheus_client import Counter, Histogram, generate_latest
-from app.common import db, enqueue, log
+from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest, multiprocess
+from app.common import db, enqueue, log, redis
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 MAX_ACTIVE_JOBS_PER_USER = 3
+USER_GENERATE_RATE_LIMIT = int(os.environ.get("USER_GENERATE_RATE_LIMIT", "10"))
+USER_GENERATE_RATE_WINDOW_S = 10
 SESSION_TTL_SECONDS = 3600
 MAX_LOGIN_FAILURES = 5
 LOGIN_LOCKOUT_SECONDS = 300
@@ -144,11 +146,26 @@ def user(cur, auth):
 class Generate(BaseModel):
     prompt: str = Field(min_length=1, max_length=500)
 
+def _check_user_generate_rate(uid: int, rid: str | None) -> None:
+    window = int(time.time() // USER_GENERATE_RATE_WINDOW_S)
+    key = f"rl:gen:{uid}:{window}"
+    try:
+        count = redis.incr(key)
+        if count == 1:
+            redis.expire(key, USER_GENERATE_RATE_WINDOW_S * 2)
+    except Exception:
+        log("rate_limit_check_failed", request_id=rid, user_id=uid)
+        return
+    if count > USER_GENERATE_RATE_LIMIT:
+        log("user_rate_limited", request_id=rid, user_id=uid, count=count)
+        raise HTTPException(429, "rate limit exceeded")
+
 @app.post("/api/generate", status_code=202)
 def generate(request: Request, body: Generate, authorization: str = Header(""), idempotency_key: str = Header(min_length=8, max_length=80)):
     rid = getattr(request.state, "request_id", None)
     with db() as c, c.cursor() as cur:
         uid = user(cur, authorization)
+        _check_user_generate_rate(uid, rid)
         cur.execute("SELECT pg_advisory_xact_lock(%s)", (uid,))  # one spend at a time per user
         cur.execute("SELECT id, prompt FROM jobs WHERE idem_key=%s", (idempotency_key,))
         old = cur.fetchone()
@@ -219,4 +236,8 @@ def admin_summary(request: Request, authorization: str = Header("")):
 
 @app.get("/metrics")
 def metrics():
+    if os.environ.get("PROMETHEUS_MULTIPROC_DIR"):
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry)
+        return Response(generate_latest(registry), media_type=CONTENT_TYPE_LATEST)
     return Response(generate_latest(), media_type="text/plain")
