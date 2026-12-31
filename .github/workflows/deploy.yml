@@ -1,0 +1,33 @@
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Reason for deployment"
+        required: true
+        default: "manual verification deploy"
+
+permissions:
+  contents: read
+
+jobs:
+  approve-and-deploy:
+    name: Deploy to production (requires approval)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      - name: Verify frontend gate before deploy
+        run: python scripts/check_frontend.py
+      - name: Record approved deployment (dry-run only; no cloud host attached)
+        run: |
+          echo "Approved deployment event"
+          echo "actor=${{ github.actor }}"
+          echo "ref=${{ github.ref }}"
+          echo "sha=${{ github.sha }}"
+          echo "reason=${{ inputs.reason }}"
+          echo "note=Dry-run workflow only. Configure GitHub Environment 'production' with Required reviewers."

@@ -1,0 +1,12 @@
+=== DEEP CANARY TEST 2027-01-01T01:38:41.0374230+05:30 ===
+--- FAILURE CASE (bad token) ---
+{"ts": 1798747721.5647097, "event": "deep_canary_fail", "duration_s": 0.075, "detail": "generate_http=401"}
+fail_exit=1
+--- SUCCESS CASE (dedicated deep_canary user, new key -> succeeded) ---
+{"ts": 1798747764.3023982, "event": "deep_canary_ok", "duration_s": 42.226, "detail": "job_id=0467ef10-7881-4d3c-bc71-36d67203f859 status=succeeded idem_key=deep-canary-6c9671c4-732a-43b0-917f-0aafde153736"}
+success_exit=0
+--- PROMETHEUS RULES CHECK ---
+DeepCanaryFailing: state=inactive
+DeepCanaryDown: state=inactive
+--- PROMETHEUS TARGET ---
+deep-canary: health=up scrapeUrl=http://deep-canary:9201/metrics

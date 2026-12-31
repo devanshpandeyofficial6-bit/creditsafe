@@ -40,6 +40,23 @@
 - Check `docker compose ps canary` and `docker compose logs --tail 50 canary`.
 - Restart: `docker compose up -d canary`.
 
+### `DeepCanaryFailing` (`deep_canary_configured == 1 and deep_canary_last_success == 0`, `for: 1m`) & `DeepCanaryDown`
+- Check `docker compose logs --tail 30 deep-canary` and `docker compose ps worker sweeper`.
+- Note: deep canary creates a real job with a new `Idempotency-Key` every 10 minutes and polls until `succeeded` using its own dedicated test user (`DEEP_CANARY_TOKEN` in `.env`).
+
+### `SweeperFailing` / `SweeperDown`
+- `NoWorkers` is now guarded by `(time() - sweeper_last_success_timestamp_seconds) < 60`, so a broken sweeper triggers `SweeperFailing` or `SweeperDown` instead of a false `NoWorkers`.
+- Check `docker compose logs --tail 50 sweeper` and verify DB connectivity: `docker compose exec sweeper python -c "from app.common import db; db(); print('OK')"`.
+
+### `UnexpectedAdminAccessDenied` & `AdminEndpointUsed` (`for: 0m`)
+- Inspect `docker compose logs --tail 50 api | Select-String "admin_access"`.
+- Confirm whether access to `GET /api/admin/summary` was authorized.
+
+### Alertmanager & Optional Discord Notification
+- Alertmanager (`http://127.0.0.1:9093`) routes all alerts to `alert-logger` (`http://alert-logger:8088/alerts`).
+- If `DISCORD_WEBHOOK_URL` is unset in `.env`, alerts are logged to stdout only and **no person is notified**.
+- Never commit or log `DISCORD_WEBHOOK_URL`.
+
 ### `HighAuthFailureRate` (`401 > 5/s`, `for: 30s`) & `HighNotFoundRate` (`404 > 5/s`, `for: 30s`)
 - Inspect `docker compose logs --tail 100 web` for abusive client IPs or scraping patterns.
 - Confirm Nginx rate limiting (`10r/s`, `burst=20 nodelay`, HTTP `429`) is active: `docker compose exec -T web nginx -t`.

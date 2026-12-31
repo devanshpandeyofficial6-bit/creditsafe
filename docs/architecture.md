@@ -10,25 +10,31 @@ flowchart LR
   end
 
   subgraph EDGE["Trust Boundary 2: Localhost Edge (127.0.0.1 only)"]
-    WEB["web (Nginx 1.27.3-alpine)\n127.0.0.1:18080:80\nCSP + Rate Limit 10r/s burst=20"]
-    API["api (FastAPI + uvicorn)\nInternal only (:8000)\nBearer SHA-256 auth + advisory lock"]
+    ANUBIS["anubis v1.25.0 (PoW)\n127.0.0.1:18088:8080\nexempts CreditSafe-Canary/1.0"]
+    WEB["web (Nginx 1.27.3-alpine)\n127.0.0.1:18080:80 & 18443:443\nCSP + Rate Limit 10r/s burst=20"]
+    API["api (FastAPI + uvicorn, 1 worker)\nInternal only (:8000)\nargon2/sessions + Bearer SHA-256 + pool"]
   end
 
   subgraph INTERNAL["Trust Boundary 3: Internal Docker Network"]
     REDIS["redis (7-alpine, AOF)\nQueue: jobs"]
     WORKER["worker x20 (RQ)\nworker DB role"]
     SWEEPER["sweeper\nReconciler + metrics :9100"]
-    DB["db (postgres 16-alpine)\nRLS on jobs & ledger\nappend-only ledger for api"]
+    DB["db (postgres 16-alpine)\nRLS + SECURITY DEFINER lookups\nappend-only ledger for api"]
   end
 
   subgraph OBS["Trust Boundary 4: Observability & Synthetic Checks"]
     CANARY["canary (Playwright)\nDEMO_TOKEN_B, fixed key\nmetrics :9200"]
+    DEEPCANARY["deep-canary\nnew key every 10m\nmetrics :9201"]
     PROM["prometheus v2.54.1\n127.0.0.1:9090:9090"]
+    AM["alertmanager v0.27.0\n127.0.0.1:9093:9093"]
+    ALOG["alert-logger\nstdout + optional Discord webhook"]
     GRAF["grafana 11.3.1\n127.0.0.1:3000:3000"]
   end
 
-  USER -->|"HTTPS/HTTP / + /api/*"| WEB
-  SCRAPER -.->|"429 throttled at Nginx"| WEB
+  USER -->|"HTTP/HTTPS / + /api/*"| WEB
+  USER -->|"PoW-protected HTTP"| ANUBIS
+  ANUBIS --> WEB
+  SCRAPER -.->|"429 throttled at Nginx / PoW at Anubis"| WEB
   WEB -->|"proxy_pass $api_upstream\n(dynamic DNS 127.0.0.11)"| API
   API -->|"api DB role (RLS)"| DB
   API -->|"enqueue"| REDIS
@@ -37,9 +43,13 @@ flowchart LR
   SWEEPER -->|"worker DB role"| DB
   SWEEPER -->|"inspect queue"| REDIS
   CANARY -->|"every 60s"| WEB
-  PROM -->|"scrape :8000/:9100/:9200"| API
+  DEEPCANARY -->|"every 10m"| WEB
+  PROM -->|"scrape :8000/:9100/:9200/:9201"| API
   PROM --> SWEEPER
   PROM --> CANARY
+  PROM --> DEEPCANARY
+  PROM -->|"alerts"| AM
+  AM -->|"webhook"| ALOG
   GRAF --> PROM
 ```
 

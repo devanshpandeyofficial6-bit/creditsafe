@@ -12,7 +12,11 @@ services:
       WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
       DEMO_TOKEN_A: ${DEMO_TOKEN_A}
       DEMO_TOKEN_B: ${DEMO_TOKEN_B}
-    volumes: ["./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro", "pg:/var/lib/postgresql/data"]
+    volumes:
+      - "./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro"
+      - "./db/zz_run_migrations.sh:/docker-entrypoint-initdb.d/zz_run_migrations.sh:ro"
+      - "./db/migrations:/migrations:ro"
+      - "pg:/var/lib/postgresql/data"
     healthcheck: {test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "owner", "-d", "creditsafe"], interval: 3s, retries: 20}
   redis:
     image: redis:7-alpine
@@ -43,6 +47,18 @@ services:
     image: prom/prometheus:v2.54.1
     ports: ["127.0.0.1:9090:9090"]
     volumes: ["./monitoring:/etc/prometheus:ro"]
+  alert-logger:
+    build: ./alert-logger
+    restart: unless-stopped
+    environment:
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:9093:9093"]
+    volumes: ["./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    depends_on: [alert-logger]
   grafana:
     image: grafana/grafana:11.3.1
     restart: unless-stopped
@@ -59,13 +75,39 @@ services:
   web:
     image: nginx:1.27.3-alpine
     restart: unless-stopped
-    ports: ["127.0.0.1:18080:80"]
+    ports:
+      - "127.0.0.1:18080:80"
+      - "127.0.0.1:18443:443"
     volumes:
       - ./web:/usr/share/nginx/html:ro
       - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/certs:/etc/nginx/certs:ro
     depends_on: [api]
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  anubis:
+    image: ghcr.io/techarohq/anubis:v1.25.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18088:8080"
+    environment:
+      BIND: ":8080"
+      DIFFICULTY: "4"
+      METRICS_BIND: ":9090"
+      SERVE_ROBOTS_TXT: "true"
+      USE_REMOTE_ADDRESS: "true"
+      TARGET: "http://web:80"
+      POLICY_FNAME: "/data/cfg/botPolicy.yaml"
+    volumes:
+      - "./monitoring/anubis/botPolicy.yaml:/data/cfg/botPolicy.yaml:ro"
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "anubis", "--healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -77,6 +119,19 @@ services:
       CANARY_INTERVAL_SECONDS: "60"
       CANARY_IDEM_KEY: canary-fixed-key-0001
       DEMO_TOKEN_B: ${DEMO_TOKEN_B}
+    depends_on:
+      web:
+        condition: service_healthy
+  deep-canary:
+    build: ./canary
+    restart: unless-stopped
+    command: ["python", "deep_canary.py"]
+    environment:
+      DEEP_CANARY_URL: http://web:80
+      DEEP_CANARY_INTERVAL_SECONDS: "600"
+      DEEP_CANARY_POLL_TIMEOUT_SECONDS: "180"
+      DEEP_CANARY_METRICS_PORT: "9201"
+      DEEP_CANARY_TOKEN: ${DEEP_CANARY_TOKEN:-}
     depends_on:
       web:
         condition: service_healthy

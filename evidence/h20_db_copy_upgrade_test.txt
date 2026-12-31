@@ -1,0 +1,111 @@
+=== DB COPY UPGRADE TEST 2027-01-01T01:52:04.9614197+05:30 ===
+  ?column?   | count 
+-------------+-------
+ orig_users  |   111
+ orig_jobs   |   132
+ orig_ledger |   369
+(3 rows)
+
+DROP DATABASE
+CREATE DATABASE
+ set_config 
+------------
+ 
+(1 row)
+
+ setval 
+--------
+    371
+(1 row)
+
+ setval 
+--------
+    117
+(1 row)
+
+--- APPLY MIGRATIONS 001-003 (PASS 1) ---
+Applying 001_harden_users.sql (pass 1)
+CREATE FUNCTION
+REVOKE
+GRANT
+REVOKE
+Applying 002_user_roles.sql (pass 1)
+NOTICE:  column "role" of relation "users" already exists, skipping
+ALTER TABLE
+DO
+CREATE FUNCTION
+REVOKE
+GRANT
+Applying 003_auth_sessions.sql (pass 1)
+CREATE TABLE
+NOTICE:  relation "auth_credentials" already exists, skipping
+NOTICE:  relation "auth_sessions" already exists, skipping
+CREATE TABLE
+REVOKE
+REVOKE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+--- APPLY MIGRATIONS 001-003 (PASS 2 - REPEATABILITY) ---
+Applying 001_harden_users.sql (pass 2)
+CREATE FUNCTION
+REVOKE
+GRANT
+REVOKE
+Applying 002_user_roles.sql (pass 2)
+NOTICE:  column "role" of relation "users" already exists, skipping
+ALTER TABLE
+DO
+CREATE FUNCTION
+REVOKE
+GRANT
+Applying 003_auth_sessions.sql (pass 2)
+NOTICE:  relation "auth_credentials" already exists, skipping
+CREATE TABLE
+NOTICE:  relation "auth_sessions" already exists, skipping
+CREATE TABLE
+REVOKE
+REVOKE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+GRANT
+--- COPY ROW COUNTS AFTER UPGRADE ---
+  ?column?   | count 
+-------------+-------
+ copy_users  |   111
+ copy_jobs   |   132
+ copy_ledger |   369
+(3 rows)
+
+--- CLEANUP COPY DB ONLY ---
+DROP DATABASE

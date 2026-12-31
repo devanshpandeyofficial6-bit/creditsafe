@@ -1,0 +1,16 @@
+﻿=== ITEM 9: REAL ROLLBACK DRILL (NO DATA DELETED) ===
+START_UTC: 2026-12-31T19:45:17Z
+BEFORE_LEDGER_ROWS: 360
+BEFORE_JOBS_ROWS: 127
+TAGGED_GOOD_IMAGE: creditsafe-api:rollback-good
+BAD_DEPLOY_UTC: 2026-12-31T19:45:17Z
+--- CANARY FAILURE ON BAD DEPLOY ---
+canary-1  | {"ts": 1798746319.9876103, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798746321.2196116, "event": "canary_fail", "duration_s": 1.232, "detail": "http=405 msg=Generate failed (HTTP 405)."}
+ROLLBACK_COMPLETE_UTC: 2026-12-31T19:45:34Z (elapsed=7.9s)
+--- CANARY RECOVERED AFTER ROLLBACK ---
+canary-1  | {"ts": 1798746328.1513155, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798746329.8504238, "event": "canary_ok", "duration_s": 1.699, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+AFTER_LEDGER_ROWS: 360
+AFTER_JOBS_ROWS: 127
+DATA_PRESERVED_NO_DELETIONS: True

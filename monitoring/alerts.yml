@@ -5,7 +5,13 @@ groups:
     expr: credits_unreconciled > 0
     for: 1m
   - alert: NoWorkers
-    expr: workers_alive == 0
+    expr: 'workers_alive == 0 and (time() - sweeper_last_success_timestamp_seconds) < 60'
+    for: 1m
+  - alert: SweeperFailing
+    expr: 'increase(sweeper_errors_total[2m]) > 0 or (time() - sweeper_last_success_timestamp_seconds) > 60'
+    for: 30s
+  - alert: SweeperDown
+    expr: 'up{job="sweeper"} == 0'
     for: 1m
   - alert: ApiDown
     expr: 'up{job="api"} == 0'
@@ -19,9 +25,21 @@ groups:
   - alert: CanaryDown
     expr: 'up{job="canary"} == 0'
     for: 1m
+  - alert: DeepCanaryFailing
+    expr: 'deep_canary_configured == 1 and deep_canary_last_success == 0'
+    for: 1m
+  - alert: DeepCanaryDown
+    expr: 'up{job="deep-canary"} == 0'
+    for: 1m
   - alert: HighAuthFailureRate
     expr: 'sum(rate(http_requests_total{status="401"}[1m])) > 5'
     for: 30s
   - alert: HighNotFoundRate
     expr: 'sum(rate(http_requests_total{status="404"}[1m])) > 5'
     for: 30s
+  - alert: UnexpectedAdminAccessDenied
+    expr: 'increase(admin_access_total{outcome="denied"}[5m]) > 0'
+    for: 0m
+  - alert: AdminEndpointUsed
+    expr: 'increase(admin_access_total{outcome="allowed"}[5m]) > 0'
+    for: 0m

@@ -1,3 +1,5 @@
 .env
 .loadtest_tokens.json
+.deep_canary_token
+web/certs/
 __pycache__/

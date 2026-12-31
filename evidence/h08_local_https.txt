@@ -1,0 +1,17 @@
+﻿=== ITEM 8: LOCAL HTTPS WITH SELF-SIGNED CERT (GITIGNORED) ===
+docker : nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+At line:10 char:1
++ docker compose exec -T web nginx -t 2>&1 | Out-String | Add-Content - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (nginx: the conf...nf syntax is ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+STRICT_TLS_NO_K_EXIT: 60 (curl: (60) schannel: SEC_E_UNTRUSTED_ROOT (0x80090325) - The certificate chain was issued by an authority that is not trusted. More details here: https://curl.se/docs/sslcerts.html System.Management.Automation.RemoteException curl failed to verify the legitimacy of the server and therefore could not establish a secure connection to it. To learn more about this situation and how to fix it, please visit the webpage mentioned above.)
+HTTPS_18443_ROOT: 200
+HTTPS_18443_API_CREDITS: 401
+--- CANARY ---
+canary-1  | {"ts": 1798746294.3651328, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798746295.960383, "event": "canary_ok", "duration_s": 1.595, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+GITIGNORED_CERTS: [!! web/certs/]

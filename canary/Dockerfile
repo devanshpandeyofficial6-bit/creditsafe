@@ -6,5 +6,5 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --break-system-packages -r requirements.txt && \
     pip install --no-cache-dir --break-system-packages --upgrade setuptools==84.2.1 && \
     pip uninstall -y --break-system-packages virtualenv pip
-COPY canary.py .
+COPY canary.py deep_canary.py .
 CMD ["python", "canary.py"]

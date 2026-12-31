@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: local-webhook-logger
+  group_wait: 5s
+  group_interval: 15s
+  repeat_interval: 1h
+
+receivers:
+  # Sends alerts to alert-logger, which logs locally and optionally forwards to
+  # DISCORD_WEBHOOK_URL from .env (never logged). If unset, no person is notified.
+  - name: local-webhook-logger
+    webhook_configs:
+      - url: "http://alert-logger:8088/alerts"
+        send_resolved: true

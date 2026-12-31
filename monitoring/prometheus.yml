@@ -1,4 +1,7 @@
 global: {scrape_interval: 15s, evaluation_interval: 15s}
+alerting:
+  alertmanagers:
+    - static_configs: [{targets: ["alertmanager:9093"]}]
 rule_files: [/etc/prometheus/alerts.yml]
 scrape_configs:
   - job_name: api
@@ -7,3 +10,5 @@ scrape_configs:
     static_configs: [{targets: ["sweeper:9100"]}]
   - job_name: canary
     static_configs: [{targets: ["canary:9200"]}]
+  - job_name: deep-canary
+    static_configs: [{targets: ["deep-canary:9201"]}]

@@ -1,0 +1,31 @@
+﻿=== ITEM 10: POST /api/generate p95 MEASUREMENT FIRST ===
+--- SEQUENTIAL (5 runs) ---
+  connect_ms     : avg=  8.04ms  max= 10.63ms
+  lookup_ms      : avg=  2.91ms  max=  3.94ms
+  sum_ms         : avg=  1.77ms  max=  2.75ms
+  redis_ping_ms  : avg=  0.54ms  max=  1.42ms
+  total_ms       : avg= 13.76ms  max= 18.12ms
+--- CONCURRENT (50 threads calling db() + lookup + sum) ---
+  wall_time_50_concurrent: 312.2ms
+  connect_ms     : avg= 65.70ms  p95= 98.10ms  max=117.47ms
+  lookup_ms      : avg= 47.81ms  p95= 76.08ms  max=113.26ms
+  sum_ms         : avg= 18.25ms  p95= 30.41ms  max= 47.26ms
+  redis_ping_ms  : avg= 10.30ms  p95= 37.42ms  max= 52.30ms
+  total_ms       : avg=159.84ms  p95=204.59ms  max=225.31ms
+=== AFTER: WITH psycopg-pool==3.3.4 (1 uvicorn worker, Prometheus intact) ===
+--- SEQUENTIAL (5 runs) ---
+  connect_ms     : avg=  0.03ms  max=  0.04ms
+  lookup_ms      : avg=  1.01ms  max=  2.75ms
+  sum_ms         : avg=  0.68ms  max=  1.98ms
+  redis_ping_ms  : avg=  0.24ms  max=  0.29ms
+  total_ms       : avg=  2.17ms  max=  5.38ms
+--- CONCURRENT (50 threads calling pooled db() + lookup + sum) ---
+  wall_time_50_concurrent: 155.5ms
+  connect_ms     : avg= 52.44ms  p95= 80.24ms  max= 81.20ms
+  lookup_ms      : avg=  7.31ms  p95= 11.67ms  max= 14.36ms
+  sum_ms         : avg=  3.65ms  p95=  6.72ms  max=  8.80ms
+  redis_ping_ms  : avg=  1.84ms  p95=  3.21ms  max= 13.28ms
+  total_ms       : avg= 68.47ms  p95= 95.65ms  max= 96.41ms
+--- CANARY ---
+canary-1  | {"ts": 1798746428.725073, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798746430.255817, "event": "canary_ok", "duration_s": 1.531, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}

@@ -6,24 +6,53 @@ CreditSafe is a working name for this assignment, not affiliated with the compan
 
 Local credit-backed async job submission stack with Nginx reverse proxy, FastAPI API, RQ workers (`replicas: 20`), PostgreSQL (with Row-Level Security), Redis, sweeper reconciler, Playwright synthetic canary, Prometheus alerts, and provisioned Grafana dashboard.
 
-## Quickstart
+## Quickstart (Fresh Clone)
 
-```powershell
-cp .env.example .env      # fill in your own values including GRAFANA_ADMIN_PASSWORD
+```bash
+# 1. Create .env from template (fill in unique alphanumeric values, including GRAFANA_ADMIN_PASSWORD)
+cp .env.example .env
+
+# 2. Generate the gitignored self-signed local TLS cert (Linux / macOS / Git Bash):
+bash scripts/generate_tls_cert.sh
+
+# 3. Start the stack (fresh DB volumes run db/init.sh + db/migrations/001..003 automatically)
 docker compose up --build -d
 docker compose ps
 ```
 
-- **Web UI & API proxy (via Nginx, localhost only):** http://127.0.0.1:18080 (`api` is internal-only; direct host port `18000` removed to close `F-18`)
+**Windows PowerShell (TLS certificate generation & startup):**
+```powershell
+Copy-Item .env.example .env   # fill in your own values (never commit .env)
+New-Item -ItemType Directory -Force -Path web\certs | Out-Null
+docker run --rm -v "${PWD}\web\certs:/certs" alpine:3.20 sh -c "apk add --no-cache openssl >/dev/null && openssl req -x509 -nodes -newkey rsa:2048 -keyout /certs/server.key -out /certs/server.crt -days 30 -subj '/CN=creditsafe-local' >/dev/null 2>&1"
+docker compose up --build -d
+docker compose ps
+```
+
+**Upgrading an existing database volume** (does not delete data):
+```powershell
+foreach ($m in @("001_harden_users.sql","002_user_roles.sql","003_auth_sessions.sql")) {
+  Get-Content "db\migrations\$m" -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U owner -d creditsafe
+}
+```
+
+**Optional `.env` keys:** `DEEP_CANARY_TOKEN` (enables scheduled 10m deep canary; generate a dedicated user with `python scripts/seed_deep_canary.py`), `DISCORD_WEBHOOK_URL` (enables Discord forwarding in `alert-logger`; never logged). `REDIS_PASSWORD` is a placeholder in `.env.example` and is not yet wired into `docker-compose.yml`.
+
+- **Web UI & API proxy (HTTP, localhost only):** http://127.0.0.1:18080 (`api` is internal-only; direct host port `18000` removed to close `F-18`)
+- **Web UI & API proxy (HTTPS, self-signed local cert):** https://127.0.0.1:18443 (`web/certs/` is gitignored)
+- **Anubis PoW Bot-Challenge Proxy (`v1.25.0`, localhost only):** http://127.0.0.1:18088 (exempts only `CreditSafe-Canary/1.0` UA)
 - **Prometheus Alerts:** http://127.0.0.1:9090/alerts
+- **Alertmanager:** http://127.0.0.1:9093 (forwards to `alert-logger`, optional Discord webhook from `.env`)
 - **Grafana Dashboard:** http://127.0.0.1:3000 (`admin` / `GRAFANA_ADMIN_PASSWORD` from `.env`)
-- **Logs:** `docker compose logs -f api worker sweeper canary web`
+- **Logs:** `docker compose logs -f api worker sweeper canary deep-canary web anubis alert-logger`
 
 ## Checks & Tests
 
 ```powershell
 python scripts/check_frontend.py                 # fails on localhost/127.0.0.1 or unsafe DOM sinks
 python tests/test_db_security.py                 # 5/5 PostgreSQL api-role RLS/RBAC checks (rolled back)
+python tests/test_auth.py                        # argon2 login, expiring sessions, logout, lockout, DB privileges
+python tests/test_prompt_isolation.py            # verifies worker internal prompt never leaks to web/API/logs
 docker compose exec -T api python -u tests/smoke.py  # full end-to-end smoke test (takes a few minutes)
 python scripts/scrape_test.py                    # self-targeted unauthenticated scraping test (expects 429)
 ```
@@ -53,9 +82,10 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 
 ## Known Limitations
 
-- **No Cloudflare / WAF / bot challenge:** there is no WAF, bot challenge, or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). Shared NAT IPs share one bucket. Direct host port `18000` has been removed (`F-18` fixed), so `api` is reachable only over the internal Docker network via Nginx and Prometheus.
-- **Canary coverage:** the Playwright canary replays one fixed idempotency key (`canary-fixed-key-0001`), so it tests the page, Nginx proxy, and `POST /api/generate` accept response — **not** queue or worker processing.
-- **API accept latency (`p95 ≈ 2.0s`):** under 50 concurrent `POST /api/generate` requests, API `p95` was `2.01s` (5 workers) and `2.05s` (20 workers) just to accept a job (`HTTP 202`). Scaling workers fixed queue drain (`667.5s → 197.3s`), **not** API accept latency. Open limitation (not yet investigated).
-- **Demo tokens:** static bearer tokens stand in for a real identity provider / login flow.
-- **No Alertmanager:** Prometheus evaluates alerts locally on `:9090`, but no external paging destination (Slack/Email/PagerDuty) is wired yet.
-- **Untested items:** remote GitHub Actions runs (currently `queued` during active `githubstatus.com` runner incident, including Trivy image scan output).
+- **No Cloudflare / WAF / DDoS protection:** there is no WAF or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). An **Anubis `v1.25.0`** proof-of-work proxy is available on `127.0.0.1:18088` (see `monitoring/anubis/botPolicy.yaml`), but PoW **cannot** stop headless browsers that execute JS, credentialed abuse after solving the challenge, distributed botnets, or volumetric DDoS. Direct host ports `18080`/`18443` remain published alongside `18088` for local dev.
+- **Shallow + Deep Canary coverage:** the shallow Playwright canary replays one fixed idempotency key every 60s (UI + Nginx + API accept). A separate **deep canary** (`canary/deep_canary.py`, every 600s) submits a real job with a new key through to `succeeded` using its own dedicated user (`DEEP_CANARY_TOKEN` in `.env` — inactive until configured in `.env`).
+- **API accept latency (`p95`):** original `p95` was `2.01s` (5 workers) / `2.05s` (20 workers). Adding `psycopg-pool==3.3.4` (`F-07`) cut 50-concurrent `POST /api/generate` `p95` from `204.59ms` to `95.65ms` (`-53.2%`) while keeping **1 uvicorn worker** so Prometheus metrics remain accurate.
+- **Redis AUTH password:** `REDIS_PASSWORD` placeholder is in `.env.example`, not yet wired into `docker-compose.yml` until added to local `.env`.
+- **Alert notification:** Alertmanager (`:9093`) forwards to `alert-logger`, which optionally forwards to `DISCORD_WEBHOOK_URL` from `.env` (never logged). When unset, **no person is notified**.
+- **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` (dry-run only). **Unverified** until the environment and Required reviewers are configured and a real run is approved.
+- **Public repository note:** fictional proprietary worker prompt template in `app/worker.py` is a placeholder only; real proprietary prompts must never be committed to a public repo.

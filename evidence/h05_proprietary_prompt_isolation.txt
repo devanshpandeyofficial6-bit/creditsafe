@@ -1,0 +1,9 @@
+﻿=== ITEM 5: FICTIONAL PROPRIETARY WORKER PROMPT ISOLATION ===
+PASS: leak detector self-test catches sentinel
+PASS: sentinel absent from web/
+PASS: sentinel absent from all API responses (/generate, /jobs/{id}, /credits, /ledger)
+PASS: sentinel absent from api, worker, sweeper, and web logs
+ISOLATION_EXIT: 0
+--- CANARY ---
+canary-1  | {"ts": 1798746005.487351, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798746006.9410355, "event": "canary_ok", "duration_s": 1.453, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}

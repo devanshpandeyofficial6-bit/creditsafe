@@ -1,0 +1,13 @@
+﻿=== ITEM 6: SWEEPER FAILING ALERT (NO FALSE NoWorkers) ===
+--- VERIFY METRICS EXPORTED ---
+sweeper_errors_total 0.0
+sweeper_last_success_timestamp_seconds 1.798746050861613e+09
+--- FAILURE TEST: docker compose stop sweeper ---
+STOP_SWEEPER_UTC: 2026-12-31T19:40:56Z
+SWEEPER_DOWN_FIRING_UTC: 2026-12-31T19:42:36Z (+99.4s)
+NO_WORKERS_ACTIVE_DURING_SWEEPER_DOWN: 0 (expected: 0)
+RESTARTED_SWEEPER_OK_UTC: 2026-12-31T19:42:57Z
+--- PROMETHEUS SWEEPER RULES ---
+NoWorkers: inactive
+SweeperFailing: inactive
+SweeperDown: firing

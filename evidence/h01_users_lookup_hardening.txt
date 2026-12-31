@@ -1,0 +1,27 @@
+﻿=== ITEM 1: users TABLE HARDENING (SECURITY DEFINER + REVOKE SELECT) ===
+--- MIGRATION RUN 1 (exit=0) ---
+CREATE FUNCTION
+REVOKE
+GRANT
+REVOKE
+--- MIGRATION RUN 2 (exit=0) ---
+CREATE FUNCTION
+REVOKE
+GRANT
+REVOKE
+--- ROLE TEST (exit=0) ---
+BEGIN
+NOTICE:  PASS: api role blocked from SELECT on public.users (insufficient_privilege)
+DO
+ROLLBACK
+NOTICE:  PASS: api role executed lookup_user_id() cleanly (returned NULL for unknown hash)
+--- CANARY ---
+canary-1  | {"ts": 1798745331.1701996, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798745332.7239816, "event": "canary_ok", "duration_s": 1.554, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+--- tests/smoke.py ---
+PASS no double charge
+PASS user B cannot read A's job
+PASS job succeeded
+PASS job failed
+PASS failed job refunded
+SMOKE_EXIT: 0

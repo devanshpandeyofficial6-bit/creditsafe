@@ -3,6 +3,14 @@ from app.common import db, enqueue, log
 
 MAX_ATTEMPTS = 3
 
+# NOTE: This repository is PUBLIC. Never place real proprietary prompts in source control.
+# In production, load internal prompt templates from a private secrets manager / backend config.
+_INTERNAL_SYSTEM_PROMPT = "FICTIONAL_PROPRIETARY_TEMPLATE_DO_NOT_EXPOSE_V1"
+
+def _compose_internal_prompt(user_prompt: str) -> str:
+    """Used strictly inside the worker process; never logged, returned, or persisted."""
+    return f"{_INTERNAL_SYSTEM_PROMPT}\n---\n{user_prompt}"
+
 def finish(cur, job_id, status):
     """Settle or release exactly once: only a non-final job can change."""
     cur.execute("UPDATE jobs SET status=%s, updated_at=now() WHERE id=%s AND status IN ('queued','running') RETURNING user_id", (status, job_id))
@@ -19,6 +27,7 @@ def run(job_id):
     if not row:
         return
     attempts, prompt = row
+    _rendered_prompt = _compose_internal_prompt(prompt)  # internal worker use only
     log("job_started", job_id=job_id, attempt=attempts)
     time.sleep(random.randint(30, 90))
     failed = prompt.startswith("fail")  # test hook for simulated failure

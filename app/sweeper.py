@@ -1,6 +1,6 @@
 """Reconciles abandoned jobs and exports business metrics."""
 import time
-from prometheus_client import Gauge, start_http_server
+from prometheus_client import Counter, Gauge, start_http_server
 from rq import Worker
 from app.common import db, enqueue, log, queue, redis
 from app.worker import finish, MAX_ATTEMPTS
@@ -9,6 +9,8 @@ QLEN = Gauge("queue_length", "waiting jobs")
 WORKERS = Gauge("workers_alive", "registered workers")
 JOBS = Gauge("jobs", "jobs by status", ["status"])
 BAD = Gauge("credits_unreconciled", "failed without refund, or unfinished over 10 min")
+SWEEP_ERRORS = Counter("sweeper_errors_total", "total failed sweeper cycles")
+SWEEP_LAST_OK = Gauge("sweeper_last_success_timestamp_seconds", "unix timestamp of last successful sweep")
 
 def sweep():
     with db() as c, c.cursor() as cur:
@@ -41,6 +43,8 @@ if __name__ == "__main__":
     while True:
         try:
             sweep()
+            SWEEP_LAST_OK.set(time.time())
         except Exception as e:
+            SWEEP_ERRORS.inc()
             log("sweep_error", error=type(e).__name__)
         time.sleep(15)
