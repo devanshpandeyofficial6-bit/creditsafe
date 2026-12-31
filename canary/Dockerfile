@@ -4,6 +4,7 @@ ENV PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir --break-system-packages -r requirements.txt && \
-    pip install --no-cache-dir --break-system-packages --upgrade virtualenv==21.18.1 setuptools==84.2.1
+    pip install --no-cache-dir --break-system-packages --upgrade setuptools==84.2.1 && \
+    pip uninstall -y --break-system-packages virtualenv pip
 COPY canary.py .
 CMD ["python", "canary.py"]
