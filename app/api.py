@@ -1,4 +1,6 @@
-import hashlib, time, uuid
+import hashlib, secrets, time, uuid
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError, InvalidHashError
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from prometheus_client import Counter, Histogram, generate_latest
@@ -6,9 +8,15 @@ from app.common import db, enqueue, log
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 MAX_ACTIVE_JOBS_PER_USER = 3
+SESSION_TTL_SECONDS = 3600
+MAX_LOGIN_FAILURES = 5
+LOGIN_LOCKOUT_SECONDS = 300
+_PH = PasswordHasher()
+_DUMMY_HASH = _PH.hash("dummy-timing-equalizer-not-a-real-password")
 REQS = Counter("http_requests_total", "requests", ["status"])
 LAT = Histogram("http_request_seconds", "latency")
 ADMIN_ACCESS = Counter("admin_access_total", "admin endpoint access attempts", ["outcome"])
+AUTH_EVENTS = Counter("auth_events_total", "login and session events", ["outcome"])
 
 @app.middleware("http")
 async def observe(request: Request, call_next):
@@ -28,12 +36,99 @@ async def observe(request: Request, call_next):
 
 def user_with_role(cur, auth):
     token = auth.removeprefix("Bearer ")
-    cur.execute("SELECT id, role FROM lookup_user(%s)", (hashlib.sha256(token.encode()).hexdigest(),))
+    if not token:
+        raise HTTPException(401, "unauthorized")
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    cur.execute("SELECT id, role FROM lookup_user(%s)", (token_hash,))
     row = cur.fetchone()
+    if not row or row[0] is None:
+        cur.execute("SELECT user_id, role FROM lookup_auth_session(%s)", (token_hash,))
+        row = cur.fetchone()
     if not row or row[0] is None:
         raise HTTPException(401, "unauthorized")
     cur.execute("SELECT set_config('app.uid', %s, true)", (str(row[0]),))
     return row[0], row[1]
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
+
+@app.post("/api/auth/login")
+def login(request: Request, body: LoginRequest):
+    rid = getattr(request.state, "request_id", None)
+    fail_status = None
+    fail_detail = None
+    with db() as c, c.cursor() as cur:
+        cur.execute(
+            "SELECT user_id, role, password_hash, failed_attempts, locked_until FROM get_login_record(%s)",
+            (body.username,),
+        )
+        row = cur.fetchone()
+        if not row:
+            try:
+                _PH.verify(_DUMMY_HASH, body.password)
+            except (VerifyMismatchError, InvalidHashError):
+                pass
+            AUTH_EVENTS.labels("invalid_user").inc()
+            log("login_failed", request_id=rid, reason="unknown_user")
+            fail_status, fail_detail = 401, "invalid credentials"
+        else:
+            uid, role, password_hash, _failed_attempts, locked_until = row
+            is_locked = False
+            if locked_until is not None:
+                cur.execute("SELECT %s::timestamptz > now()", (locked_until,))
+                is_locked = bool(cur.fetchone()[0])
+            if is_locked:
+                AUTH_EVENTS.labels("locked").inc()
+                log("login_locked", request_id=rid, user_id=uid)
+                fail_status, fail_detail = 429, "account temporarily locked"
+            else:
+                try:
+                    _PH.verify(password_hash, body.password)
+                except (VerifyMismatchError, InvalidHashError):
+                    cur.execute(
+                        "SELECT failed_attempts, locked_until FROM record_login_failure(%s, %s, %s)",
+                        (body.username, MAX_LOGIN_FAILURES, LOGIN_LOCKOUT_SECONDS),
+                    )
+                    new_fails, new_locked = cur.fetchone()
+                    if new_locked is not None:
+                        AUTH_EVENTS.labels("lockout_triggered").inc()
+                        log("account_locked", request_id=rid, user_id=uid, failed_attempts=new_fails)
+                        fail_status, fail_detail = 429, "account temporarily locked"
+                    else:
+                        AUTH_EVENTS.labels("bad_password").inc()
+                        log("login_failed", request_id=rid, user_id=uid, failed_attempts=new_fails)
+                        fail_status, fail_detail = 401, "invalid credentials"
+                else:
+                    cur.execute("SELECT record_login_success(%s)", (body.username,))
+                    session_token = secrets.token_urlsafe(32)
+                    token_hash = hashlib.sha256(session_token.encode()).hexdigest()
+                    cur.execute(
+                        "SELECT create_auth_session(%s, %s, %s)",
+                        (uid, token_hash, SESSION_TTL_SECONDS),
+                    )
+                    expires_at = cur.fetchone()[0]
+    if fail_status is not None:
+        raise HTTPException(fail_status, fail_detail)
+    AUTH_EVENTS.labels("login_ok").inc()
+    log("login_ok", request_id=rid, user_id=uid, role=role)
+    return {"session_token": session_token, "expires_at": expires_at.isoformat(), "role": role}
+
+@app.post("/api/auth/logout")
+def logout(request: Request, authorization: str = Header("")):
+    rid = getattr(request.state, "request_id", None)
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(401, "unauthorized")
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    with db() as c, c.cursor() as cur:
+        cur.execute("SELECT revoke_auth_session(%s)", (token_hash,))
+        revoked = cur.fetchone()[0]
+    if not revoked:
+        raise HTTPException(401, "unauthorized")
+    AUTH_EVENTS.labels("logout").inc()
+    log("logout_ok", request_id=rid)
+    return {"logged_out": True}
 
 def user(cur, auth):
     uid, _role = user_with_role(cur, auth)

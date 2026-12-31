@@ -6,3 +6,5 @@ psycopg-pool==3.3.4
 redis==5.0.8
 rq==1.16.2
 prometheus-client==0.21.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0

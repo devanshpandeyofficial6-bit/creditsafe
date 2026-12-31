@@ -1,0 +1,11 @@
+=== ARGON2 LOGIN & SESSIONS TEST 2027-01-01T01:41:50.0935238+05:30 ===
+SETUP: created temp user id=116 username=auth_test_1a8c3378 hash_prefix=$argon2id$
+PASS: wrong password returns 401
+PASS: correct password returns 200 with expiring session (role=user)
+PASS: session accesses /api/credits (200) and gets 403 on /api/admin/summary
+PASS: logout revokes session (401 after logout)
+PASS: expired session returns 401
+PASS: lockout triggered on 5th failure ([401, 401, 401, 401, 429]) and blocked correct password (429)
+PASS: api role denied direct SELECT on auth_credentials and auth_sessions
+CLEANUP: removed temp user id=116
+exit=0
