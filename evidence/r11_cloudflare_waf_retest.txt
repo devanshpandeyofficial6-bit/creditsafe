@@ -1,0 +1,18 @@
+=== CLOUDFLARE WAF RETEST 2027-01-01T04:05:52.6556490+05:30 ===
+--- 1. 40 CONCURRENT GETs TO https://creditsafe.dpdns.org/api/credits ---
+total_requests= 40
+  status=401 source=nginx->api(401) count=20
+  status=429 source=cloudflare(429) count=20
+sample_bodies:
+  (401, 'nginx->api(401)') has_x_request_id=True: {"detail":"unauthorized"}
+  (429, 'cloudflare(429)') has_x_request_id=False: error code: 1015 
+--- 2. DENY RULES CHECK ON PUBLIC HOSTNAME (status codes only) ---
+path=/certs/server.key public_http=404
+path=/nginx.conf public_http=404
+--- 3. NGINX LOGS (IP masked) ---
+web-1  | <CLIENT_IP> - - [31/Dec/2026:22:35:53 +0000] "GET /api/credits HTTP/1.1" 401 25 "-" "CreditSafe-WAFTest/1.0" "<CLIENT_IP>"
+web-1  | <CLIENT_IP> - - [31/Dec/2026:22:35:53 +0000] "GET /api/credits HTTP/1.1" 401 25 "-" "CreditSafe-WAFTest/1.0" "<CLIENT_IP>"
+web-1  | <CLIENT_IP> - - [31/Dec/2026:22:35:53 +0000] "GET /api/credits HTTP/1.1" 401 25 "-" "CreditSafe-WAFTest/1.0" "<CLIENT_IP>"
+web-1  | <CLIENT_IP> - - [31/Dec/2026:22:35:53 +0000] "GET /api/credits HTTP/1.1" 401 25 "-" "CreditSafe-WAFTest/1.0" "<CLIENT_IP>"
+web-1  | <CLIENT_IP> - - [31/Dec/2026:22:35:53 +0000] "GET /certs/server.key HTTP/1.1" 404 146 "-" "CreditSafe-WAFTest/1.0" "<CLIENT_IP>"
+web-1  | <CLIENT_IP> - - [31/Dec/2026:22:35:54 +0000] "GET /nginx.conf HTTP/1.1" 404 146 "-" "CreditSafe-WAFTest/1.0" "<CLIENT_IP>"

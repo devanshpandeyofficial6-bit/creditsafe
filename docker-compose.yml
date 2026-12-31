@@ -98,6 +98,22 @@ services:
       default:
       anubis_edge:
         ipv4_address: 10.250.0.20
+      cf_tunnel:
+        ipv4_address: 10.251.0.20
+  cloudflared:
+    image: cloudflare/cloudflared:2026.2.0
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    volumes:
+      - "${CLOUDFLARED_DIR:-../creditsafe-cloudflared}/config.yml:/etc/cloudflared/config.yml:ro"
+      - "${CLOUDFLARED_DIR:-../creditsafe-cloudflared}/credentials.json:/etc/cloudflared/credentials.json:ro"
+    networks:
+      cf_tunnel:
+        ipv4_address: 10.251.0.10
+    depends_on:
+      web:
+        condition: service_healthy
   anubis:
     image: ghcr.io/techarohq/anubis:v1.25.0
     restart: unless-stopped
@@ -157,3 +173,7 @@ networks:
     ipam:
       config:
         - subnet: 10.250.0.0/24
+  cf_tunnel:
+    ipam:
+      config:
+        - subnet: 10.251.0.0/24

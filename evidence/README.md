@@ -67,6 +67,9 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step6_canary_v166_localhost_break_test.txt` | Upgraded Playwright `v1.66.0` canary `localhost` break test: `check_frontend.py` failed (`exit=1`), `CanaryFailing` went `pending` at `+17.1s` and **`FIRING` at `+77.4s`**, restored `"/api"`, `check_frontend.py` passed (`exit=0`), resolved cleanly (`canary_ok`). |
 | `step7_f18_close_port_18000.txt` | `F-18` fix before/after proof: `127.0.0.1:18000/metrics` went from HTTP **`200`** → **`curl (7) Failed to connect`**, `127.0.0.1:18080` works (`200` `/` and `401` `/api/credits`), all 3 Prometheus targets `up`, `canary_ok`, and `tests/smoke.py` 5/5 `PASS` (`exit=0`). |
 | `r09_alerts_backlog_and_failure_test.txt` | Live trigger log for `QueueBacklog` (`90` normal jobs → `queue_length=70 → 33` → `firing` at `+160.5s`, then resolved) and `HighJobFailureRate` (`30` `fail` jobs → `25%` → `firing` at `+411.1s`). |
+| `r10_cloudflare_tunnel_burst.txt` | Pre-WAF 40-request burst to `https://creditsafe.dpdns.org/api/credits` via locally managed `cloudflared` (`24` `401`, `16` Nginx `429`, `0` Cloudflare `429`/`403`; client IP masked as `<CLIENT_IP>`). |
+| `r11_cloudflare_waf_retest.txt` | Post-WAF 40-request concurrent burst to `https://creditsafe.dpdns.org/api/credits`: `20` `401` (`nginx->api`, `has_x_request_id=True`) and `20` Cloudflare `429` (`error code: 1015`, `has_x_request_id=False`). Public `/certs/server.key` and `/nginx.conf` returned `404`. |
+| `r12_cloudflare_security_events_sanitized.json` | Sanitized Cloudflare Security Events JSON export confirming `20` `ratelimit` blocks (`API rate limit`) on `GET /api/credits` at `22:35:53Z` plus `1` `firewallManaged` block on an outside `POST /` flagged as `CVE-2025-55182` (does not imply the app was vulnerable or that an attack was confirmed). No Security Events screenshot is stored in `evidence/`. |
 
 ## Not Yet Captured / Untested
 
