@@ -13,7 +13,11 @@ This document records how AI tools were used on `creditsafe` and what was verifi
   - Created SHA-pinned `.github/workflows/ci.yml` (`frontend-check`, `gitleaks`, `pip-audit`, `trivy`), minimal `.gitleaks.toml`, and ran throwaway branch fake-secret block proof.
   - Upgraded `fastapi==0.165.2` + `starlette==1.10.0` to clear 7 `starlette` CVEs found by `pip-audit 2.7.3 --strict`.
   - Built k6 load tests (`loadtest/baseline.js`, `loadtest/generate_50users.js`), `scripts/seed_loadtest_users.py`, `scripts/scrape_test.py`, Nginx rate limits (`10r/s`, `burst=20 nodelay`, `429`), abuse alerts, and executed 5-worker vs 20-worker comparisons plus authenticated scraping test.
-  - Added localhost-only Grafana provisioning (`monitoring/grafana/`), `tests/test_db_security.py`, and `docs/` set (`findings_register.md`, `postmortem.md`, `runbook.md`, `architecture.md`), plus updated `README.md`.
+  - Added localhost-only Grafana provisioning (`monitoring/grafana/`), `tests/test_db_security.py`, and `docs/` set (`findings_register.md`, `postmortem.md`, `runbook.md`, `release-gates.md`, `architecture.md`, `agent_audit.md`), plus updated `README.md`.
+  - Upgraded `canary/Dockerfile` to `mcr.microsoft.com/playwright/python:v1.66.0-noble` + `apt-get upgrade -y` + `setuptools==84.2.1` + `virtualenv==21.18.1`, then uninstalled `virtualenv` and `pip` to remove vendored `setuptools 70.3.0` (clearing all Trivy `HIGH` CVEs with zero suppressions).
+  - Added `_resolve_url()` in `canary/canary.py` for Chromium 15x single-label Docker DNS (`F-17`), logging-only `request_id` on `job_created`/`enqueue_failed`, read-only `GET /api/ledger`, original `web/flow.svg`, restyled `web/` UI with tagline & header polish, cache-busting, and `Cache-Control: no-cache`.
+  - Executed scripted (`urllib`) and headless Playwright audit probes (`docs/agent_audit.md`, `evidence/task2_audit_probes.txt`) after the interactive browser subagent hit a safety-filter false positive.
+  - Closed direct `api` host port `127.0.0.1:18000` (`F-18`) and documented that adding `uvicorn` workers requires multiprocess Prometheus metrics first (`F-07`).
 
 ## Verified by Evidence in This Repo
 
@@ -21,14 +25,19 @@ This document records how AI tools were used on `creditsafe` and what was verifi
 - Chaos test (`kill worker`, `job_recovered` for both jobs, ledger reconciled): `evidence/test2_*.txt`
 - Frontend check & CSP block on `http://localhost:8000/api`: `evidence/step2_check_frontend.txt`, `evidence/fix2_localhost_break_test.txt`, `evidence/14_canary_failing_localhost_config.png`
 - Nginx dynamic DNS resolver (`401` after `api` recreate, not `502`): `evidence/fix1_nginx_resolver_test.txt`
-- Secret scan (`gitleaks v8.21.2`, `main` exit `0`, throwaway `eb81f86` blocked exit `1`): `evidence/step3_gitleaks_main.txt`, `evidence/step3_fake_secret_blocked.txt`
+- Secret scan (`gitleaks v8.21.2`, `main` exit `0`, throwaway `b16cbc2` blocked on CI): `evidence/step3_gitleaks_main.txt`, `evidence/step3_fake_secret_blocked.txt`, `evidence/18_ci_run_52844703725_fake_secret_blocked.png`
 - `pip-audit 2.7.3 --strict` before (`7` CVEs) & after (`0` CVEs) + `smoke.py` 5/5 PASS: `evidence/step3_pip_audit.txt`, `evidence/step3_upgrade_fastapi_starlette.txt`, `evidence/step3_smoke_after_upgrade.txt`
+- Trivy `v0.76.2` before (`api` PASS, `canary` FAIL) & all-green CI run (`52917833811`, `52920762191`, `52929396629`, `52930459604`): `evidence/17_*.png`–`20_*.png`
 - k6 rate-limit before/after, scraping tests (unauth + auth, `0` leaks), `HighAuthFailureRate` firing: `evidence/step4_*.txt`, `evidence/15_high_auth_failure_rate_firing.png`
 - 5 vs 20 workers 50-user drain comparison: `evidence/step4_20workers_comparison.md`
 - PostgreSQL `api`-role RLS/RBAC test (5/5 PASS): `evidence/step5_db_security_test.txt`
+- Logging-only `request_id` trace (`job_created` + `request` + worker logs): `evidence/step5_request_id_trace.txt`
 - Live Grafana `11.3.1` dashboard with real Prometheus load-test data: `evidence/16_grafana_dashboard.png`
+- Restyled `web/` UI screenshot (no token): `evidence/21_web_ui_restyled.png`
+- Scripted & headless audit probes (`SEE` / `ACCESS` / `EXTRACT`): `evidence/task2_audit_probes.txt`
+- Direct port `18000` closed (`F-18` fixed): `evidence/step7_f18_close_port_18000.txt`
 
 ## Not Yet Verified / Untested
 
-- Remote GitHub Actions runs (`52842861478`, `52844703725`, `52845203368`) and Trivy image scan output (queued due to active `githubstatus.com` runner incident).
-- Cause of `p95 ≈ 2.0s` API accept latency (open limitation).
+- Cause of `p95 ≈ 2.0s` API accept latency (open limitation `F-07`; adding `uvicorn` workers requires multiprocess Prometheus metrics first).
+- Interactive browser subagent audit (did not complete due to safety-filter false positive; replaced with scripted & headless Playwright probes).

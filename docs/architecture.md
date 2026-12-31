@@ -11,7 +11,7 @@ flowchart LR
 
   subgraph EDGE["Trust Boundary 2: Localhost Edge (127.0.0.1 only)"]
     WEB["web (Nginx 1.27.3-alpine)\n127.0.0.1:18080:80\nCSP + Rate Limit 10r/s burst=20"]
-    API["api (FastAPI + uvicorn)\n127.0.0.1:18000:8000\nBearer SHA-256 auth + advisory lock"]
+    API["api (FastAPI + uvicorn)\nInternal only (:8000)\nBearer SHA-256 auth + advisory lock"]
   end
 
   subgraph INTERNAL["Trust Boundary 3: Internal Docker Network"]
@@ -48,8 +48,8 @@ flowchart LR
 | Entry Point | Exposure | Controls in Place | Gaps / Open Risks |
 | --- | --- | --- | --- |
 | `web` (`127.0.0.1:18080`) | Localhost host port | Strict CSP (`script-src 'self'`, `connect-src 'self'`), `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, Nginx `limit_req 10r/s burst=20 nodelay` (`429`). | No Cloudflare/WAF/CDN. Shared NAT IPs share one rate-limit bucket. |
-| `api` (`127.0.0.1:18000`) | Localhost host port | Bearer token SHA-256 lookup, `pg_advisory_xact_lock`, PostgreSQL RLS (`api` role), `docs_url=None`. | Directly mapped on host `127.0.0.1:18000` (bypasses Nginx rate limit if hit directly). Demo tokens stand in for real auth/IdP. |
-| `api` `/metrics` | Internal + via `127.0.0.1:18000` | Read-only Prometheus counters/histograms; no tokens exposed. | No authentication on `/metrics` if exposed beyond localhost. |
+| `api` (internal `:8000` only) | Internal Docker network only (no host port) | Bearer token SHA-256 lookup, `pg_advisory_xact_lock`, PostgreSQL RLS (`api` role), `docs_url=None`. Direct host port `18000` removed (`F-18` fixed). | Demo tokens stand in for real auth/IdP. |
+| `api` `/metrics` | Internal Docker network only (scraped by Prometheus) | Read-only Prometheus counters/histograms; no tokens exposed; no host port exposure. | No authentication on `/metrics` inside the internal Docker network. |
 | `db` (`postgres:16-alpine`) | Internal Docker network only (no host port) | Separate `api` / `worker` roles; RLS enabled on `jobs` & `ledger`; `one_outcome` unique index; `api` blocked from `grant`/`UPDATE`/`DELETE` (`evidence/step5_db_security_test.txt`). | Secrets supplied via `.env` (no KMS/Vault rotation). |
 | `redis` (`redis:7-alpine`) | Internal Docker network only (no host port) | No host port mapped; AOF persistence enabled. | No Redis AUTH password configured on internal network. |
 | `prometheus` (`127.0.0.1:9090`) | Localhost host port | Bound to `127.0.0.1` only. 8 alert rules active. | No Alertmanager / external paging destination configured yet. |

@@ -21,7 +21,6 @@ services:
   api:
     <<: *app
     command: uvicorn app.api:app --host 0.0.0.0 --port 8000
-    ports: ["127.0.0.1:18000:8000"]
     environment:
       DATABASE_URL: postgresql://api:${APP_DB_PASSWORD}@db/creditsafe
       DEMO_TOKEN_A: ${DEMO_TOKEN_A}

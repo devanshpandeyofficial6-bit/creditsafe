@@ -1,0 +1,28 @@
+﻿=== F-18: CLOSE DIRECT api HOST PORT 127.0.0.1:18000 ===
+START_UTC: 2026-12-31T19:18:24Z
+BEFORE_18000_METRICS_HTTP: 200
+--- docker compose ps api ---
+NAME               IMAGE            COMMAND                  SERVICE   CREATED         STATUS         PORTS
+creditsafe-api-1   creditsafe-api   "uvicorn app.api:app…"   api       8 seconds ago   Up 5 seconds   
+--- PROVE 18000 NO LONGER ANSWERS ---
+AFTER_18000_METRICS: curl: (7) Failed to connect to 127.0.0.1:18000 after 2052 ms: Could not connect to server 000 (curl_exit=7)
+AFTER_18000_CREDITS: curl: (7) Failed to connect to 127.0.0.1:18000 after 2063 ms: Could not connect to server 000 (curl_exit=7)
+--- PROVE 18080 WORKS ---
+AFTER_18080_ROOT_HTTP: 200
+AFTER_18080_API_CREDITS_HTTP: 401
+--- PROMETHEUS TARGETS ---
+api: up (http://api:8000/metrics)
+canary: up (http://canary:9200/metrics)
+sweeper: up (http://sweeper:9100/metrics)
+--- CANARY CHECK ---
+canary-1  | {"ts": 1798744702.735453, "event": "canary_ok", "duration_s": 1.467, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798744723.285979, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798744724.955108, "event": "canary_ok", "duration_s": 1.669, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+--- tests/smoke.py ---
+PASS no double charge
+PASS user B cannot read A's job
+PASS job succeeded
+PASS job failed
+PASS failed job refunded
+SMOKE_EXIT_CODE: 0
+END_UTC: 2026-12-31T19:22:00Z

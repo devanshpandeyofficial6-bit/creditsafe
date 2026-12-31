@@ -61,6 +61,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step5_db_security_test.txt` | Step 3 (DB RLS/RBAC test): `python tests/test_db_security.py` — all 5 `PASS` checks confirming `api` role cannot read another user's `jobs`/`ledger` rows, grant credits, or `UPDATE`/`DELETE` `ledger` (rolled back cleanly, exit `0`). |
 | `step5_request_id_trace.txt` | Logging-only `request_id` correlation proof: `tests/smoke.py` exit `0` (5/5 `PASS`) + matched API (`job_created` + `request` sharing `request_id=006bc7ab-...` and `job_id=97fd812a-...`) and worker log lines (`attempt 1 → retry → attempt 2 → retry → attempt 3 → job_failed`). |
 | `step6_canary_v166_localhost_break_test.txt` | Upgraded Playwright `v1.66.0` canary `localhost` break test: `check_frontend.py` failed (`exit=1`), `CanaryFailing` went `pending` at `+17.1s` and **`FIRING` at `+77.4s`**, restored `"/api"`, `check_frontend.py` passed (`exit=0`), resolved cleanly (`canary_ok`). |
+| `step7_f18_close_port_18000.txt` | `F-18` fix before/after proof: `127.0.0.1:18000/metrics` went from HTTP **`200`** → **`curl (7) Failed to connect`**, `127.0.0.1:18080` works (`200` `/` and `401` `/api/credits`), all 3 Prometheus targets `up`, `canary_ok`, and `tests/smoke.py` 5/5 `PASS` (`exit=0`). |
 
 ## Not Yet Captured / Untested
 
