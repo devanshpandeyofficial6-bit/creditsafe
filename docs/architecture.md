@@ -25,7 +25,7 @@ flowchart LR
   subgraph MON["Monitoring & Synthetic Checks"]
     CANARY["canary (Playwright, 60s)\nmetrics :9200"]
     DEEPCANARY["deep-canary (new key, 10m)\nmetrics :9201"]
-    PROM["prometheus v2.54.1\n127.0.0.1:9090 (14 alert rules)"]
+    PROM["prometheus v2.54.1\n127.0.0.1:9090 (16 alert rules)"]
     AM["alertmanager v0.27.0\n127.0.0.1:9093"]
     ALOG["alert-logger\nstdout + Discord webhook"]
     GRAF["grafana 11.3.1\n127.0.0.1:3000"]
@@ -74,7 +74,7 @@ flowchart TB
   end
 
   subgraph TB5["TB5: Observability & Paging Boundary"]
-    C5["Assets: Metrics, alerts, Discord webhook\nControls: 14 rules, heartbeat-based workers_alive,\nno webhook URL logged, Grafana auth\nEvidence: h06, h11, h14, h22, 16_grafana"]
+    C5["Assets: Metrics, alerts, Discord webhook\nControls: 16 rules, heartbeat-based workers_alive,\nno webhook URL logged, Grafana auth\nEvidence: h06, h11, h14, h22, 23, 24, 25_grafana"]
   end
 
   TB1 -->|"Untrusted input"| TB2
@@ -93,7 +93,7 @@ flowchart TB
 | `api` (internal `:8000` only) | Internal Docker network only | `argon2` login + expiring sessions + lockout, SHA-256 bearer lookup, `pg_advisory_xact_lock`, per-user cap `3`, RBAC `user`/`admin`, `docs_url=None`. Direct port `18000` removed (`F-18`). | Unauthenticated `/metrics` inside internal Docker network. |
 | `db` (`postgres:16-alpine`) | Internal Docker network only | Separate `api`/`worker` roles; RLS on `jobs` & `ledger`; `one_outcome` index; `SECURITY DEFINER` lookups (`REVOKE SELECT` on `users`, `auth_credentials`, `auth_sessions`). | Secrets from `.env` (no KMS/Vault rotation). |
 | `redis` (`redis:7-alpine`) | Internal Docker network only | No host port mapped; AOF enabled; `requirepass` (`REDIS_PASSWORD` from `.env`, `NOAUTH` verified). | No TLS inside internal Docker network. |
-| `prometheus` (`127.0.0.1:9090`) & `alertmanager` (`127.0.0.1:9093`) | Localhost host ports | Bound to `127.0.0.1` only. `14` alert rules active; Alertmanager forwards to `alert-logger` → Discord webhook. | No auth or TLS on localhost `:9090`/`:9093`. |
+| `prometheus` (`127.0.0.1:9090`) & `alertmanager` (`127.0.0.1:9093`) | Localhost host ports | Bound to `127.0.0.1` only. `16` alert rules active; Alertmanager forwards to `alert-logger` → Discord webhook. | No auth or TLS on localhost `:9090`/`:9093`. |
 | `grafana` (`127.0.0.1:3000`) | Localhost host port | Bound to `127.0.0.1` only; anonymous/signup disabled; password required from `.env`. | Local auth only (no SSO); HTTP only on localhost. |
 
 ## 4. Risk Heatmap
