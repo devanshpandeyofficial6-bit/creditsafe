@@ -2,11 +2,8 @@
 # Note: Only the local PoW proxy (127.0.0.1:18088) enforces this challenge.
 # See docs/findings_register.md for what proof-of-work cannot stop (no WAF/CDN).
 bots:
-  # Narrow exemption for synthetic health checks (internal Docker network only).
-  - name: allow-canary-health
-    user_agent_regex: "^CreditSafe-Canary/1\\.0$"
-    action: ALLOW
-  # Challenge all standard browsers and automated HTTP clients with SHA-256 PoW.
+  # No User-Agent ALLOW bypasses: synthetic canaries call internal http://web:80 directly.
+  # Challenge all browsers and automated HTTP clients with SHA-256 PoW.
   - name: generic-browser-and-cli
     user_agent_regex: ".*"
     action: CHALLENGE

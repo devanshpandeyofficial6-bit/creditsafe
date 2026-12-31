@@ -1,0 +1,22 @@
+=== FIX 3: ANUBIS UA BYPASS REMOVED 2027-01-01T03:00:22.1932994+05:30 ===
+--- CANARY TARGET URLS ---
+CANARY_URL: http://web:80
+DEEP_CANARY_URL: http://web:80
+--- SPOOFED CreditSafe-Canary/1.0 THROUGH 127.0.0.1:18088 ---
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: text/html; charset=utf-8
+Set-Cookie: techaro.lol-anubis-auth=; Path=/; Expires=Thu, 31 Dec 2026 21:29:22 GMT; Max-Age=0; Secure; SameSite=None
+Set-Cookie: techaro.lol-anubis-cookie-verification=01a2ce02-d747-7ad2-9394-c49de08e205a; Path=/; Expires=Thu, 31 Dec 2026 22:00:22 GMT; Secure; SameSite=None
+Date: Thu, 31 Dec 2026 21:30:22 GMT
+Transfer-Encoding: chunked
+
+<!doctype html><html lang="en"><head><title>Making sure you&#39;re not a bot!</title><link rel="stylesheet" href="/.within.website/x/xess/xess.min.css?cachebuster=v1.25.0"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex,nofollow"><style>
+        body,
+        html {
+            height: 100%;
+has_anubis_challenge=True
+has_creditsafe_app=False
+--- FAST CANARY LATEST LOG ---
+canary-1  | {"ts": 1798752538.1740756, "event": "canary_ok", "duration_s": 1.48, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798752599.697947, "event": "canary_ok", "duration_s": 1.532, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
