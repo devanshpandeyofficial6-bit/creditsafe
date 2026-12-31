@@ -1,0 +1,770 @@
+diff --git a/.env.example b/.env.example
+index 5c920b0..7b7fec1 100644
+--- a/.env.example
++++ b/.env.example
+@@ -8,3 +8,6 @@ GRAFANA_ADMIN_PASSWORD=change_me_grafana
+ REDIS_PASSWORD=change_me_redis
+ DEEP_CANARY_TOKEN=change_me_deep_canary
+ DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/REPLACE_ME/REPLACE_ME
++
++# Optional: Cloudflare Tunnel (docker compose --profile tunnel up -d)
++TUNNEL_TOKEN=
+diff --git a/AI_USAGE.md b/AI_USAGE.md
+index 95fa1b5..0fabb74 100644
+--- a/AI_USAGE.md
++++ b/AI_USAGE.md
+@@ -43,3 +43,7 @@ This document records how AI tools were used on `creditsafe` and what was verifi
+ 
+ - Cause of `p95 ≈ 2.0s` API accept latency (open limitation `F-07`; adding `uvicorn` workers requires multiprocess Prometheus metrics first).
+ - Interactive browser subagent audit (did not complete due to safety-filter false positive; replaced with scripted & headless Playwright probes).
++
++## Review fixes
++
++- **Claude (chat):** reviewed the repo, then edited the refund SQL, login responses, idempotency conflict handling, Anubis policy, Nginx rules, compose networking and tunnel service, alerts, dashboard and docs. What was tested: `evidence/review_fix_tests.txt`. Docker stack not run by Claude.
+diff --git a/README.md b/README.md
+index 875286a..3f0dcaf 100644
+--- a/README.md
++++ b/README.md
+@@ -82,9 +82,12 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
+ 
+ ## Known Limitations
+ 
+-- **No Cloudflare / WAF / DDoS protection:** there is no WAF or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). An **Anubis `v1.25.0`** proof-of-work proxy is available on `127.0.0.1:18088` (see `monitoring/anubis/botPolicy.yaml`), but PoW **cannot** stop headless browsers that execute JS, credentialed abuse after solving the challenge, distributed botnets, or volumetric DDoS. Direct host ports `18080`/`18443` remain published alongside `18088` for local dev.
++- **Edge:** the optional Cloudflare Tunnel (`docs/cloudflare.md`) has not been deployed or tested. Without it there is no WAF, CDN or DDoS protection. Anubis (`127.0.0.1:18088`) is a proof-of-work challenge only, and ports `18080`/`18443` bypass it. The per-client rate limit behind Anubis/Cloudflare is untested end to end.
+ - **Shallow + Deep Canary coverage:** the shallow Playwright canary replays one fixed idempotency key every 60s (UI + Nginx + API accept). A separate **deep canary** (`canary/deep_canary.py`, every 600s) submits a real job with a new key through to `succeeded` using its own dedicated user (`DEEP_CANARY_TOKEN` in `.env` — inactive until configured in `.env`).
+-- **API accept latency (`p95`):** original `p95` was `2.01s` (5 workers) / `2.05s` (20 workers). Adding `psycopg-pool==3.3.4` (`F-07`) cut 50-concurrent `POST /api/generate` `p95` from `204.59ms` to `95.65ms` (`-53.2%`) while keeping **1 uvicorn worker** so Prometheus metrics remain accurate.
++- **API accept latency (`p95`):** endpoint `p95` measured `2.01s` (5 workers) / `2.05s` (20 workers) before connection pooling. A later microbenchmark of the database calls only (`evidence/h10_generate_p95_investigation.txt`) went from `204.59ms` to `95.65ms`. Endpoint `p95` after pooling has **not** been measured.
++- **Demo tokens** still work alongside expiring sessions.
++- **Lockout:** someone who knows a username can deliberately lock it.
++- **Single host:** Docker Compose only; the deploy workflow is a dry run.
+ - **Redis AUTH password:** enabled (`REDIS_PASSWORD` required in `.env`; unauthenticated `PING` returns `NOAUTH Authentication required.`). Still no KMS/Vault secret rotation.
+ - **Alert notification:** Alertmanager (`:9093`) forwards to `alert-logger`, which optionally forwards to `DISCORD_WEBHOOK_URL` from `.env` (never logged). When unset, **no person is notified**.
+ - **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` (dry-run only). **Unverified** until the environment and Required reviewers are configured and a real run is approved.
+diff --git a/app/api.py b/app/api.py
+index dc43a4d..7ac964f 100644
+--- a/app/api.py
++++ b/app/api.py
+@@ -53,6 +53,13 @@ class LoginRequest(BaseModel):
+     username: str = Field(min_length=1, max_length=64)
+     password: str = Field(min_length=1, max_length=256)
+ 
++def _verify_dummy(password: str) -> None:
++    """Spend the same hashing time when no real password check happens."""
++    try:
++        _PH.verify(_DUMMY_HASH, password)
++    except (VerifyMismatchError, InvalidHashError):
++        pass
++
+ @app.post("/api/auth/login")
+ def login(request: Request, body: LoginRequest):
+     rid = getattr(request.state, "request_id", None)
+@@ -65,10 +72,7 @@ def login(request: Request, body: LoginRequest):
+         )
+         row = cur.fetchone()
+         if not row:
+-            try:
+-                _PH.verify(_DUMMY_HASH, body.password)
+-            except (VerifyMismatchError, InvalidHashError):
+-                pass
++            _verify_dummy(body.password)
+             AUTH_EVENTS.labels("invalid_user").inc()
+             log("login_failed", request_id=rid, reason="unknown_user")
+             fail_status, fail_detail = 401, "invalid credentials"
+@@ -81,7 +85,8 @@ def login(request: Request, body: LoginRequest):
+             if is_locked:
+                 AUTH_EVENTS.labels("locked").inc()
+                 log("login_locked", request_id=rid, user_id=uid)
+-                fail_status, fail_detail = 429, "account temporarily locked"
++                _verify_dummy(body.password)
++                fail_status, fail_detail = 401, "invalid credentials"
+             else:
+                 try:
+                     _PH.verify(password_hash, body.password)
+@@ -94,7 +99,7 @@ def login(request: Request, body: LoginRequest):
+                     if new_locked is not None:
+                         AUTH_EVENTS.labels("lockout_triggered").inc()
+                         log("account_locked", request_id=rid, user_id=uid, failed_attempts=new_fails)
+-                        fail_status, fail_detail = 429, "account temporarily locked"
++                        fail_status, fail_detail = 401, "invalid credentials"
+                     else:
+                         AUTH_EVENTS.labels("bad_password").inc()
+                         log("login_failed", request_id=rid, user_id=uid, failed_attempts=new_fails)
+@@ -143,9 +148,11 @@ def generate(request: Request, body: Generate, authorization: str = Header(""),
+     with db() as c, c.cursor() as cur:
+         uid = user(cur, authorization)
+         cur.execute("SELECT pg_advisory_xact_lock(%s)", (uid,))  # one spend at a time per user
+-        cur.execute("SELECT id FROM jobs WHERE idem_key=%s", (idempotency_key,))
++        cur.execute("SELECT id, prompt FROM jobs WHERE idem_key=%s", (idempotency_key,))
+         old = cur.fetchone()
+         if old:
++            if old[1] != body.prompt:
++                raise HTTPException(409, "idempotency key already used with a different prompt")
+             return {"job_id": str(old[0]), "replayed": True}
+         cur.execute("SELECT count(*) FROM jobs WHERE status IN ('queued','running')")
+         if cur.fetchone()[0] >= MAX_ACTIVE_JOBS_PER_USER:
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 2d0f4dc..24984be 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -109,6 +109,7 @@ services:
+       POLICY_FNAME: "/data/cfg/botPolicy.yaml"
+     volumes:
+       - "./monitoring/anubis/botPolicy.yaml:/data/cfg/botPolicy.yaml:ro"
++    networks: {default: {ipv4_address: 172.28.0.10}}
+     depends_on:
+       web:
+         condition: service_healthy
+@@ -141,6 +142,21 @@ services:
+     depends_on:
+       web:
+         condition: service_healthy
++  cloudflared:
++    image: cloudflare/cloudflared:2025.8.1
++    profiles: ["tunnel"]
++    restart: unless-stopped
++    command: tunnel --no-autoupdate run
++    environment:
++      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
++    networks: {default: {ipv4_address: 172.28.0.11}}
++    depends_on: [web]
++networks:
++  default:
++    ipam:
++      config:
++        - subnet: 172.28.0.0/24
++          ip_range: 172.28.0.128/25
+ volumes:
+   pg:
+   grafana:
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 8434247..9bfd256 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -10,7 +10,7 @@ flowchart LR
+   end
+ 
+   subgraph EDGE["Trust Boundary 2: Localhost Edge (127.0.0.1 only)"]
+-    ANUBIS["anubis v1.25.0 (PoW)\n127.0.0.1:18088:8080\nexempts CreditSafe-Canary/1.0"]
++    ANUBIS["anubis v1.25.0 (PoW)\n127.0.0.1:18088:8080"]
+     WEB["web (Nginx 1.27.3-alpine)\n127.0.0.1:18080:80 & 18443:443\nCSP + Rate Limit 10r/s burst=20"]
+     API["api (FastAPI + uvicorn, 1 worker)\nInternal only (:8000)\nargon2/sessions + Bearer SHA-256 + pool"]
+   end
+@@ -53,6 +53,17 @@ flowchart LR
+   GRAF --> PROM
+ ```
+ 
++## 1b. Security View: Assets, Threats, Controls, Evidence
++
++```mermaid
++flowchart LR
++  T1["Threat: scraping / abuse"] --> A1["Asset: API"] --> C1["Control: Nginx rate limit, Anubis"] --> E1["Evidence: step4_scraping_test.txt"]
++  T2["Threat: cross-user data access"] --> A2["Asset: database"] --> C2["Control: RLS, least-privilege roles"] --> E2["Evidence: step5_db_security_test.txt"]
++  T3["Threat: leaked secrets / vulnerable code"] --> A3["Asset: repo and images"] --> C3["Control: gitleaks, pip-audit, Trivy"] --> E3["Evidence: CI screenshots 17-20"]
++  T4["Threat: prompt disclosure"] --> A4["Asset: internal prompt"] --> C4["Control: worker-only use"] --> E4["Evidence: h05_proprietary_prompt_isolation.txt"]
++  T5["Threat: server file download"] --> A5["Asset: TLS key"] --> C5["Control: Nginx deny rules"] --> E5["Evidence: review_fix_tests.txt"]
++```
++
+ ## 2. Attack Surface Map
+ 
+ | Entry Point | Exposure | Controls in Place | Gaps / Open Risks |
+@@ -61,14 +72,14 @@ flowchart LR
+ | `api` (internal `:8000` only) | Internal Docker network only (no host port) | Bearer token SHA-256 lookup, `pg_advisory_xact_lock`, PostgreSQL RLS (`api` role), `docs_url=None`. Direct host port `18000` removed (`F-18` fixed). | Demo tokens stand in for real auth/IdP. |
+ | `api` `/metrics` | Internal Docker network only (scraped by Prometheus) | Read-only Prometheus counters/histograms; no tokens exposed; no host port exposure. | No authentication on `/metrics` inside the internal Docker network. |
+ | `db` (`postgres:16-alpine`) | Internal Docker network only (no host port) | Separate `api` / `worker` roles; RLS enabled on `jobs` & `ledger`; `one_outcome` unique index; `api` blocked from `grant`/`UPDATE`/`DELETE` (`evidence/step5_db_security_test.txt`). | Secrets supplied via `.env` (no KMS/Vault rotation). |
+-| `redis` (`redis:7-alpine`) | Internal Docker network only (no host port) | No host port mapped; AOF persistence enabled. | No Redis AUTH password configured on internal network. |
+-| `prometheus` (`127.0.0.1:9090`) | Localhost host port | Bound to `127.0.0.1` only. 8 alert rules active. | No Alertmanager / external paging destination configured yet. |
++| `redis` (`redis:7-alpine`) | Internal Docker network only (no host port) | No host port mapped; AOF persistence enabled. | Redis password required (`REDIS_PASSWORD`); no rotation. |
++| `prometheus` (`127.0.0.1:9090`) | Localhost host port | Bound to `127.0.0.1` only. Alert rules in `monitoring/alerts.yml`. | Alertmanager forwards to `alert-logger`; a person is paged only if a webhook is set. |
+ | `grafana` (`127.0.0.1:3000`) | Localhost host port | Bound to `127.0.0.1` only; anonymous/signup disabled; password required from `.env`. | Verified live (`evidence/16_grafana_dashboard.png`); local auth only (no SSO). |
+ 
+ ## 3. Risk Heatmap
+ 
+ | Likelihood \ Impact | Low | Medium | High / Critical |
+ | --- | --- | --- | --- |
+-| **High** | Shared-NAT `429` throttling during bursts | API accept latency `p95 ≈ 2.0s` (open limitation, not fixed by more workers) | Manual deploy with `localhost` API base *(mitigated by `check_frontend.py` + CSP + canary)* |
++| **High** | Shared-NAT `429` throttling during bursts | API accept latency (about `2s` before pooling; not re-measured) | Manual deploy with `localhost` API base *(mitigated by `check_frontend.py` + CSP + canary)* |
+ | **Medium** | Canary false comfort (single replayed key tests UI/API only, not workers) | Queue backlog under spike *(mitigated by scaling workers `5 → 20`)* | Stale Nginx DNS `502` after `api` recreate *(mitigated by `resolver 127.0.0.11`)* |
+ | **Low** | Benign `canary-fixed-key-0001` gitleaks false positive *(allowlisted narrowly)* | Transitive Python CVEs *(mitigated by `fastapi==0.165.2` + `starlette==1.10.0` + `pip-audit`)* | Cross-tenant data leak / ledger tampering *(blocked by PostgreSQL RLS + `GRANT`s, 5/5 tests pass)* |
+diff --git a/docs/cloudflare.md b/docs/cloudflare.md
+new file mode 100644
+index 0000000..5712a47
+--- /dev/null
++++ b/docs/cloudflare.md
+@@ -0,0 +1,15 @@
++# Cloudflare edge (free plan)
++
++**Status: not yet deployed or tested.** Needs a domain whose DNS is on Cloudflare.
++
++1. Zero Trust > Networks > Tunnels: create a tunnel, copy its token into `.env` as `TUNNEL_TOKEN`.
++2. Add a public hostname for your domain with service `http://web:80`.
++3. `docker compose --profile tunnel up -d`
++4. In the domain's Security settings:
++   - Custom rule: block requests where `URI Path` is `/metrics` or starts with `/certs`.
++   - Rate limiting rule (free plan allows one): `URI Path` starts with `/api/`, per IP, block. Choose a threshold within the periods the dashboard offers.
++   - Turn on Bot Fight Mode. It cannot be skipped by custom rules, so check it does not break legitimate clients.
++   - The Free Managed Ruleset is deployed by default on free plans.
++5. Test from your own machine against your own hostname: send a burst to `/api/credits`, expect blocks, and screenshot Security Events (free plan keeps 24 hours).
++
++**Cannot stop:** abuse with valid credentials at low rates, scrapers running real browsers, or anyone reaching the origin directly.
+diff --git a/docs/findings_register.md b/docs/findings_register.md
+index 6123dfc..a7b2c9e 100644
+--- a/docs/findings_register.md
++++ b/docs/findings_register.md
+@@ -10,14 +10,14 @@ Only findings backed by evidence in this repository are listed. Items not yet ve
+ | F-04 | **High** | `web/nginx.conf` (upstream DNS caching) | `evidence/fix1_nginx_resolver_test.txt` | Recreating `api` changed its Docker IP; Nginx cached the stale IP and returned HTTP `502 Bad Gateway` (caught immediately by the canary). | Added `resolver 127.0.0.11 valid=10s;`, `set $api_upstream http://api:8000;`, and `proxy_pass $api_upstream;` inside `location /api/`. | Platform | **PASS** — After `docker compose up -d --force-recreate api` + 20s, `http://127.0.0.1:18080/api/credits` returned HTTP `401` (not `502`). |
+ | F-05 | **High** | `web/nginx.conf` (missing rate limiting) | `evidence/step4_k6_baseline.txt`, `evidence/step4_k6_after_ratelimit.txt`, `evidence/step4_scraping_test.txt`, `evidence/15_high_auth_failure_rate_firing.png` | Without rate limiting, 50 VUs sent `3,422` reqs (`112.8/s`) directly into FastAPI + PostgreSQL (`p95 = 472.73ms`). | Added `limit_req_zone ... rate=10r/s`, `limit_req_status 429`, `burst=20 nodelay`, and Prometheus abuse alerts (`HighAuthFailureRate`, `HighNotFoundRate`). | Platform / Security | **PASS** — Re-run cut requests reaching FastAPI+DB from `3,422` to `320` (**90.6% reduction**); `14,323` blocked with `429`; scraping tests had `0` HTTP `200` leaks; `HighAuthFailureRate` fired red. |
+ | F-06 | **Medium** | `docker-compose.yml` (`worker` replicas = 5) | `evidence/step4_50users_generate_and_drain.txt`, `evidence/step4_50users_20workers_and_drain.txt`, `evidence/step4_20workers_comparison.md` | With 5 workers handling 50 jobs (30–90s/job), queue drain took `667.5s` (`11m 07.5s`) and pushed the last 3 jobs past the 10-minute sweeper threshold (`CreditsUnreconciled` `pending`, `value=3`). | Scaled `worker` replicas from `5` to `20`. | Platform / Backend | **PASS** — Drain time dropped to `197.3s` (`3m 17.3s`, **3.38× faster**), peak queued dropped `45 → 30`, `50/50` succeeded, `0` alerts, `0` unreconciled. |
+-| F-07 | **Medium** | `app/api.py` / `app/common.py` (`POST /api/generate` accept latency) | `evidence/step4_50users_generate_and_drain.txt`, `evidence/step4_50users_20workers_and_drain.txt`, `evidence/h10_generate_p95_investigation.txt` | API `p95` was `2.01s` (5 workers) / `2.05s` (20 workers). Microbenchmark showed `psycopg.connect()` was `8.04ms` / `13.76ms` sequential (58%) and `p95 = 98.10ms` under 50 concurrent threads. | Added `psycopg-pool==3.3.4` in `app/common.py` while keeping **1 uvicorn worker** (so Prometheus metrics stay accurate; adding workers requires `PROMETHEUS_MULTIPROC_DIR` + `MultiProcessCollector` first). | Backend | **Improved** — Sequential `total_ms` avg `13.76ms → 2.17ms` (`connect_ms` `8.04ms → 0.03ms`); 50-concurrent `total_ms` p95 `204.59ms → 95.65ms` (`-53.2%`). |
++| F-07 | **Medium** | `app/common.py` (`POST /api/generate` latency) | `evidence/step4_50users_20workers_and_drain.txt`, `evidence/h10_generate_p95_investigation.txt` | Endpoint `p95` about `2s` under 50 concurrent users. | Added `psycopg-pool`. | Backend | **PARTIAL**: DB-call microbenchmark `204.59ms` to `95.65ms`; endpoint `p95` not re-measured. |
+ | F-08 | **Medium** | `canary/requirements.txt` & `canary/canary.py` | Step 2 build & CSP logs (commit `d01adee`) | Base image `mcr.microsoft.com/playwright/python:v1.49.1-noble` lacked the `playwright` Python package, and `page.wait_for_function` required JS eval blocked by strict CSP `script-src 'self'`. | Pinned `playwright==1.49.1` in `canary/requirements.txt` and replaced `wait_for_function` with Python polling on `#http-status`. | QA / SRE | **PASS** — Strict CSP preserved; canary consistently logs `canary_ok` (`http=202`). |
+ | F-09 | **Medium** | `.gitleaks.toml` / CI secret scanning | `evidence/step3_gitleaks_main.txt`, `evidence/step3_fake_secret_blocked.txt`, `evidence/18_ci_run_52844703725_fake_secret_blocked.png` | Default `gitleaks` flagged benign fixed idempotency key `canary-fixed-key-0001` (3 false positives); GitHub push protection did **not** block synthetic `FAKE_GH_TOKEN=ghp_...` on push. | Added minimal `[allowlist]` scoped strictly to `^canary-fixed-key-0001$`. Enforced CI `gitleaks v8.21.2` (`--log-opts="HEAD"`, exit `1` on secrets). | Security | **PASS** — `main` exit `0` locally and on GH Actions (`52855217894`); `test/fake-secret-blocked` (`b16cbc2`) blocked on GH Actions (`52844703725`, `leaks found: 1`, exit `1`). PR `#1` closed & branch deleted. |
+ | F-10 | **Low** | GitHub Actions (`trivy-action` / image scan) | `.github/workflows/ci.yml`, `evidence/19_ci_run_52855217894_latest_canary_trivy_fail.png`, `evidence/20_ci_run_52917833811_all_green.png` | `creditsafe-api:ci` **passed** Trivy `v0.76.2`. `creditsafe-canary:ci` initially failed with `34` HIGH CVEs (`24` OS + `10` `virtualenv`); after `v1.66.0-noble` + `apt-get upgrade -y` + `virtualenv==21.18.1` + `setuptools==84.2.1` (runs `52916312188`, `52917063168`), **1 HIGH CVE remained** (`setuptools 70.3.0`, `CVE-2025-47273`) because `setuptools 70.3.0` was vendored inside `pip` (`pip/_vendor/vendor.txt`, `pip/_vendor/bom.cdx.json`) and cited in `virtualenv-21.18.1`'s bundled `pip-26.3.1` SBOM (`sboms/virtualenv.cdx.json`). | Kept `HIGH,CRITICAL` blocking gate unchanged (`docs/release-gates.md`, zero suppressions). In `canary/Dockerfile`, after installing requirements and upgrading `setuptools==84.2.1`, uninstalled **`virtualenv` then `pip`** (neither is needed at runtime by `canary.py`). Verified zero copies of `pip`, `virtualenv`, or `70.3.0` remain in the image. | Security / CI | **PASS** — Run `52917833811` (`29e05bb`): all 4 CI jobs green (`image-scan` PASS on both `api` and `canary`). |
+ | F-11 | **Low** | `monitoring/grafana/` (dashboard & auth) | `docker-compose.yml`, `monitoring/grafana/provisioning/`, `evidence/16_grafana_dashboard.png` | Grafana requires `GRAFANA_ADMIN_PASSWORD` in `.env` before it can start. | Bound to `127.0.0.1:3000`, anonymous access & signup disabled, password from `.env` (placeholder in `.env.example`), 6-panel dashboard provisioned. | SRE | **PASS** — Verified live with real Prometheus data (`5` panels populated; `5xx Error Rate` shows `No data` because zero 5xx errors occurred). |
+ | F-12 | **Low** | `db/init.sh` (RLS & RBAC verification) | `evidence/step5_db_security_test.txt` | Need verifiable proof that `api` role cannot read other users' rows, grant credits, or mutate `ledger`. | Added `tests/test_db_security.py` (rolled-back transaction verifying all 5 invariants). | Database / Security | **PASS** — 5/5 checks passed (`exit=0`). |
+ | F-13 | **Info** | `README.md` / Synthetic canary coverage | `README.md`, `canary/canary.py` | Canary replays one fixed idempotency key (`canary-fixed-key-0001`), so it validates page load, Nginx proxy, and `POST /api/generate` `202` response — **not** queue pickup or worker execution. | Documented in `README.md` Known limitations. Future work: separate periodic end-to-end test job or sweeper-lag metric. | SRE | Documented limitation. |
+-| F-14 | **Info** | Edge / DDoS & bot protection | `web/nginx.conf`, `README.md` | No Cloudflare, CDN, **WAF, or bot challenge** in front of the app; rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`). | Documented in `README.md` Known limitations. Shared NAT IPs can hit `429` together. | Platform / Security | Documented limitation. |
++| F-14 | **Medium** | Edge / DDoS and bot protection | `docs/cloudflare.md` | No WAF unless the Cloudflare Tunnel is set up. | Tunnel service and setup steps added. | Platform / Security | **UNTESTED** |
+ | F-15 | **Medium** | Host port `8000` / API exposure | `docker-compose.yml`, `evidence/02_compose_ps_sweeper_db_and_smoke_pass.png` | Host port `8000` is blocked / not exposed directly (container `8000` maps only to `127.0.0.1:18000`). Any client or config pointing at `http://localhost:8000` fails to reach the API. | Route browser traffic via Nginx on `127.0.0.1:18080` using relative `/api`; document `127.0.0.1:18000` for localhost-only diagnostics. | Platform | **PASS** — Verified via `docker compose ps` (`127.0.0.1:18000->8000/tcp`) and `web/` proxy (`127.0.0.1:18080`). |
+ | F-16 | **Medium** | `monitoring/alerts.yml` (invalid initial config) | Initial setup report (noted alongside `evidence/README.md`) | An invalid `alerts.yml` prevented clean rule evaluation during initial setup before it was corrected. *(Distinct from the `sweeper` DB DNS false alarm in F-03.)* | Fixed `alerts.yml` syntax/expressions and verified all rules load and evaluate in Prometheus (`inactive` → `pending` → `firing` → `inactive`). | SRE / Monitoring | **PASS** — All 8 rules load cleanly in Prometheus (`evidence/10_noworkers_firing.png`, `evidence/13_canary_failing_broken_config.png`, `evidence/15_high_auth_failure_rate_firing.png`). |
+ | F-17 | **Medium** | `canary/canary.py` (Playwright `v1.66.0` Chromium DNS) | `evidence/step6_canary_v166_localhost_break_test.txt` | Upgrading to Playwright `v1.66.0` (Chromium 15x) caused `Page.goto("http://web:80")` to fail with `net::ERR_CONNECTION_REFUSED` on the single-label Docker service hostname (while `urllib` and IP navigation succeeded). | Added `_resolve_url()` using `socket.gethostbyname` dynamically per run before `page.goto()` without disabling browser security flags. | QA / SRE | **PASS** — `canary_ok` (`http=202`, `2.205s`); `localhost` break fired in `77.4s`, restored and resolved cleanly. |
+@@ -36,3 +36,6 @@ Only findings backed by evidence in this repository are listed. Items not yet ve
+ | H-12 | **Medium** | `monitoring/anubis/botPolicy.yaml`, `docker-compose.yml` | `evidence/h13_anubis_bot_challenge.txt`, `evidence/22_browser_audit_anubis_challenge.png` | No bot challenge proxy in front of the app. | Added pinned `ghcr.io/techarohq/anubis:v1.25.0` PoW proxy on `127.0.0.1:18088` with narrow `CreditSafe-Canary/1.0` exemption. Documented PoW limits (JS bots, DDoS, bypass via `18080`). | Platform / Security | **PASS** — normal UA challenged, exempted canary UA served app & `401` on `/api/credits`. |
+ | H-13 | **Low** | `.github/workflows/deploy.yml` | `.github/workflows/deploy.yml` | No deployment approval gate workflow in GitHub Actions. | Added `workflow_dispatch` dry-run workflow using GitHub Environment `production` (`environment: production`). | CI / SRE | **UNTESTED** — requires user to create `production` environment with Required reviewers and approve a run. |
+ | H-14 | **High** | `docker-compose.yml` (`worker`) & `app/sweeper.py` (`workers_alive`) | `evidence/h22_noworkers_stop_and_kill_test.txt` | Default RQ `worker_ttl=420s` (+60s grace) and `Worker.count(connection=redis)` counted stale/killed worker registrations in `rq:workers` even after workers were Exited (`workers_alive=15` after 13m), preventing `NoWorkers` from firing. | Set `default_worker_ttl=60, job_monitoring_interval=15` on `worker` (key TTL `~85–87s`) and replaced `Worker.count()` in `app/sweeper.py` with `count_alive_workers()` counting only workers whose `last_heartbeat <= 90s`. No job or credit logic changed. | SRE / Backend | **PASS** — `stop worker`: `workers_alive=0` in `23.4s`, `NoWorkers` fired at `103.7s` (`discord_forward_ok http=204`), resolved `46.8s` (`204`). `kill worker`: `workers_alive=0` in `83.2s`, fired at `163.3s` (`204`), resolved `46.9s` (`204`). `smoke` 5/5, `test_auth` 7/7, both canaries OK. |
++| F-19 | **High** | `web/` document root | `evidence/review_fix_tests.txt` | TLS private key and Nginx config were downloadable over HTTP. | Nginx returns `404` for `/certs/` and `/nginx.conf`. Regenerate the certificate. | Platform | **PASS** (local Nginx) |
++| F-20 | **Medium** | `POST /api/auth/login` | `tests/test_auth.py` | Locked (`429`) vs unknown (`401`) revealed valid usernames. | Same `401` for both. | Backend | **UNTESTED** |
++| F-21 | **Medium** | `botPolicy.yaml` | `monitoring/anubis/botPolicy.yaml` | Spoofable canary User-Agent skipped the challenge. | Rule removed. | Security | **UNTESTED** |
+diff --git a/docs/postmortem.md b/docs/postmortem.md
+index 8324298..a4acd67 100644
+--- a/docs/postmortem.md
++++ b/docs/postmortem.md
+@@ -70,80 +70,37 @@ Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hou
+ - **Assumption A4:** Each unrefunded failed attempt corresponds to exactly `1` deducted credit (must be verified from `abs(amount)` on each original deduction row before executing).
+ - **Assumption A5:** Refunds are executed by a privileged reconciliation/owner role (never by the `api` role, which is blocked from `grant`/`UPDATE`/`DELETE` on `ledger` in `evidence/step5_db_security_test.txt`).
+ 
+-### Step 1 — Match Original Deduction Records Against Successful Videos (Read-Only)
+-Build the exact candidate set directly from the **original deduction records**, excluding any deduction matched to a **successful video** or already refunded:
++Run as the `owner` database role. A job and its reservation are created in one transaction, so `jobs.created_at` is the deduction time.
+ 
+ ```sql
+--- Read-only audit: list original deductions in the incident window with NO successful video
+--- and NO existing refund keyed to that deduction.
+-SELECT
+-  d.id           AS original_deduction_id,
+-  d.user_id,
+-  d.job_id,
+-  abs(d.amount)  AS refund_amount,
+-  d.created_at   AS deducted_at,
+-  j.status       AS job_status
+-FROM ledger d
+-LEFT JOIN jobs j
+-  ON j.id = d.job_id
+- AND j.status = 'succeeded'      -- Assumption A3: replace with video delivery table if separate
+-LEFT JOIN ledger r
+-  ON r.refund_key = 'incident-friday-refund:' || d.id::text  -- unique refund key
+-WHERE d.kind = 'reserve'         -- Assumption A2: original debit/deduction kind
+-  AND d.amount < 0
+-  AND d.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
+-  AND d.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
+-  AND j.id IS NULL               -- NO matching successful video
+-  AND r.id IS NULL               -- NOT already refunded
+-ORDER BY d.id;
+-```
++BEGIN;
+ 
+-- **Gate:** Confirm the returned row count matches **`312`** (and investigate any discrepancy before proceeding). Save the exported list of `original_deduction_id` / `user_id` to an internal ticket, never to public Git.
++CREATE TEMP TABLE refund_candidates ON COMMIT DROP AS
++SELECT j.id AS job_id, j.user_id, -l.amount AS amount
++FROM jobs j
++JOIN ledger l ON l.job_id = j.id AND l.kind = 'reserve'
++WHERE j.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
++  AND j.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
++  AND j.status <> 'succeeded'
++  AND NOT EXISTS (SELECT 1 FROM ledger o WHERE o.job_id = j.id AND o.kind IN ('settle','release'))
++FOR UPDATE OF j;
+ 
+-### Step 2 — Enforce a Unique Refund Key & Run a Dry Run
+-Before issuing any refund, ensure the ledger (or a dedicated `credit_refunds` table) enforces a **unique refund key** so the script can **never pay twice**:
++UPDATE jobs SET status = 'failed', updated_at = now()
++WHERE id IN (SELECT job_id FROM refund_candidates) AND status IN ('queued','running');
+ 
+-```sql
+--- Schema prerequisite (if not already present; use a separate credit_refunds table
+--- if ledger schema cannot be altered):
+--- ALTER TABLE ledger ADD COLUMN IF NOT EXISTS refund_key text;
+--- CREATE UNIQUE INDEX IF NOT EXISTS uniq_refund_key ON ledger (refund_key) WHERE refund_key IS NOT NULL;
+-```
++INSERT INTO ledger (user_id, job_id, kind, amount)
++SELECT user_id, job_id, 'release', amount FROM refund_candidates
++ON CONFLICT DO NOTHING;
+ 
+-Run the exact refund **inside a rolled-back dry run** first:
+-
+-```sql
+-BEGIN;
++SELECT count(*) AS jobs_refunded, coalesce(sum(amount),0) AS credits FROM refund_candidates;
+ 
+-WITH candidates AS (
+-  SELECT d.id AS original_deduction_id, d.user_id, d.job_id, abs(d.amount) AS refund_amount
+-  FROM ledger d
+-  LEFT JOIN jobs j ON j.id = d.job_id AND j.status = 'succeeded'
+-  WHERE d.kind = 'reserve'
+-    AND d.amount < 0
+-    AND d.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
+-    AND d.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
+-    AND j.id IS NULL
+-)
+-INSERT INTO ledger (user_id, job_id, kind, amount, refund_key)
+-SELECT
+-  c.user_id,
+-  c.job_id,
+-  'release',
+-  c.refund_amount,
+-  'incident-friday-refund:' || c.original_deduction_id::text
+-FROM candidates c
+-ON CONFLICT (refund_key) WHERE refund_key IS NOT NULL DO NOTHING;
+-
+--- Verify exact row count = 312 and sample balances before committing
+-ROLLBACK;
++ROLLBACK; -- dry run; change to COMMIT after review
+ ```
+ 
+-### Step 3 — Execute & Verify Idempotency
+-1. Only after the dry run confirms **`312`** exact rows and spot-checks match finance expectations, replace `ROLLBACK;` with `COMMIT;`.
+-2. Re-run the exact same script a second time → confirm **`0` rows inserted** (proves the unique `refund_key` prevents double payment).
+-3. Re-run the Step 1 read-only audit query → confirm **`0` unrefunded deductions** remain.
+-4. Confirm Prometheus `credits_unreconciled == 0` and notify affected users with a concise summary of refunded credits.
++1. Dry run first and reconcile the count with the `312` reported failures. Investigate any difference before committing.
++2. Change `ROLLBACK` to `COMMIT`, run once, then run again: the second run must report `0`.
++3. The existing `UNIQUE(job_id, kind)` and `one_outcome` constraints prevent a second refund.
++4. Deductions that have **no job record** (possible, since the deduction mechanism in this incident is unknown) are not found by this query and need separate reconciliation against billing records.
+ 
+ ---
+ 
+@@ -154,9 +111,9 @@ ROLLBACK;
+ | 1 | Replace hardcoded `http://localhost:8000/api` with relative `/api` in `web/config.js` behind Nginx reverse proxy. | **P0** | Frontend Lead | Done (`web/config.js`, `web/nginx.conf`). |
+ | 2 | Add automated CI/pre-deploy check (`scripts/check_frontend.py`) rejecting `localhost`, `127.0.0.1`, and unsafe DOM sinks in `web/`. | **P0** | Platform / CI Lead | Done (`scripts/check_frontend.py`, `.github/workflows/ci.yml`). |
+ | 3 | Deploy synthetic Playwright canary clicking `Generate` every 60s with `CanaryFailing` Prometheus alert (target MTTD < 2 min vs `2h 20m`). | **P0** | SRE / On-Call Lead | Done (`canary/canary.py`, `monitoring/alerts.yml`; `102.4s` verified in `evidence/fix2_localhost_break_test.txt`). |
+-| 4 | Execute append-only, dry-run-verified, unique-`refund_key` credit refund for all `312` matched deductions. | **P0** | Payments / Billing Lead | Plan documented (Section 5); applies to fictional incident only. |
++| 4 | Execute append-only, dry-run-verified, constraint-protected credit refund for all `312` matched deductions. | **P0** | Payments / Billing Lead | Plan documented (Section 5); applies to fictional incident only. |
+ | 5 | Investigate and confirm **how** credits were deducted when requests targeted `http://localhost:8000/api`; ensure billing deductions only occur server-side within an atomic job transaction. | **P1** | Backend Lead | Open for fictional incident *(actual repo uses atomic reservation + `one_outcome` unique index)*. |
+ | 6 | Require passing CI gates and rollback checklist for all deploys; freeze manual Friday deploys. | **P1** | Engineering Manager | Documented in `docs/runbook.md` (Release Gates). |
+ | 7 | Propagate `request_id` across `request`, `job_created`, and `enqueue_failed` API logs for faster incident correlation. | **P1** | Backend Lead | Done (`app/api.py`, `evidence/step5_request_id_trace.txt`). |
+-| 8 | Add Alertmanager external routing (Slack/Email/PagerDuty) so `CanaryFailing` and `CreditsUnreconciled` page on-call instead of relying on WhatsApp complaints. | **P2** | SRE Lead | Open / Untested (no Alertmanager configured yet). |
+-| 9 | Extend synthetic canary beyond a single replayed idempotency key to periodically verify full queue and worker video completion. | **P2** | SRE / QA Lead | Open (`README.md` Known limitations). |
++| 8 | Add Alertmanager external routing (Slack/Email/PagerDuty) so `CanaryFailing` and `CreditsUnreconciled` page on-call instead of relying on WhatsApp complaints. | **P2** | SRE Lead | Partly done: Alertmanager forwards to `alert-logger`; a person is notified only if `DISCORD_WEBHOOK_URL` is set. |
++| 9 | Extend synthetic canary beyond a single replayed idempotency key to periodically verify full queue and worker video completion. | **P2** | SRE / QA Lead | Done when configured: deep canary (`canary/deep_canary.py`, needs `DEEP_CANARY_TOKEN`). |
+diff --git a/docs/release-gates.md b/docs/release-gates.md
+index 3cac971..2c80560 100644
+--- a/docs/release-gates.md
++++ b/docs/release-gates.md
+@@ -22,9 +22,9 @@ These gates match what `.github/workflows/ci.yml` actually enforces on every pus
+ - `python tests/test_db_security.py` — 5/5 PostgreSQL `api`-role RLS/RBAC invariants.
+ - `docker compose exec -T api python -u tests/smoke.py` — end-to-end idempotency, tenant isolation, and refund verification.
+ - `docker compose logs --tail 20 canary` — confirm `canary_ok` (`http=202`).
+-- `http://localhost:9090/alerts` — confirm all 8 alert rules are `inactive`.
++- `http://localhost:9090/alerts` — confirm all alert rules in `monitoring/alerts.yml` are `inactive`.
+ 
+ ## Notes
+ 
+-- No Cloudflare, WAF, or bot challenge is in front of the app; rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`).
++- WAF exists only if the Cloudflare Tunnel is set up (`docs/cloudflare.md`, untested). Anubis on `127.0.0.1:18088` is a bot challenge only.
+ - A passing CI run does **not** prove queue or worker execution beyond local `tests/smoke.py`, because the Playwright canary replays one fixed idempotency key.
+diff --git a/docs/runbook.md b/docs/runbook.md
+index c7b2028..d35435e 100644
+--- a/docs/runbook.md
++++ b/docs/runbook.md
+@@ -52,6 +52,9 @@
+ - Inspect `docker compose logs --tail 50 api | Select-String "admin_access"`.
+ - Confirm whether access to `GET /api/admin/summary` was authorized.
+ 
++### `QueueBacklog` / `HighJobFailureRate`
++- Check `docker compose ps worker` and `docker compose logs --tail 100 worker sweeper`. Restore workers, then confirm the queue drains and failed jobs have a `release` ledger row.
++
+ ### Alertmanager & Optional Discord Notification
+ - Alertmanager (`http://127.0.0.1:9093`) routes all alerts to `alert-logger` (`http://alert-logger:8088/alerts`).
+ - If `DISCORD_WEBHOOK_URL` is unset in `.env`, alerts are logged to stdout only and **no person is notified**.
+@@ -60,7 +63,7 @@
+ ### `HighAuthFailureRate` (`401 > 5/s`, `for: 30s`) & `HighNotFoundRate` (`404 > 5/s`, `for: 30s`)
+ - Inspect `docker compose logs --tail 100 web` for abusive client IPs or scraping patterns.
+ - Confirm Nginx rate limiting (`10r/s`, `burst=20 nodelay`, HTTP `429`) is active: `docker compose exec -T web nginx -t`.
+-- Reminder: there is **no Cloudflare/CDN** in front of this app; rate limits are enforced per-IP in Nginx only.
++- Without the Cloudflare Tunnel (`docs/cloudflare.md`), rate limits are enforced only in Nginx.
+ 
+ ---
+ 
+@@ -76,7 +79,7 @@
+ 1. Ensure all release gates (Section 3) pass on the commit to deploy.
+ 2. Pull the commit and rebuild affected services: `docker compose up --build -d`.
+ 3. Confirm `docker compose ps` shows healthy services and `docker compose logs --tail 20 canary` prints `canary_ok`.
+-4. Confirm `http://localhost:9090/alerts` shows all 8 rules `inactive`.
++4. Confirm `http://localhost:9090/alerts` shows all rules `inactive`.
+ 
+ ### Rollback Steps
+ 1. Identify the last known-good commit: `git log --oneline -n 10`.
+diff --git a/evidence/review_fix_tests.txt b/evidence/review_fix_tests.txt
+new file mode 100644
+index 0000000..d76e7ec
+--- /dev/null
++++ b/evidence/review_fix_tests.txt
+@@ -0,0 +1,38 @@
++Scratch sandbox tests, not the Docker stack. Refund seed: 1 succeeded, 1 already refunded, 1 failed unrefunded, 1 queued, 1 running (expect 3, 3, 0)
++== refund dry
++BEGIN
++SELECT 3
++UPDATE 2
++INSERT 0 3
++3|3
++ROLLBACK
++== refund go
++BEGIN
++SELECT 3
++UPDATE 2
++INSERT 0 3
++3|3
++COMMIT
++== refund go
++BEGIN
++SELECT 0
++UPDATE 0
++INSERT 0 0
++0|0
++COMMIT
++release rows: 4
++== nginx: blocked paths (expect 404) and index (200)
++certs/server.key 404
++nginx.conf 404
++/ 200
++== rate limit (502 = passed limiter, 429 = limited)
++proxy, client A:      17 429      23 502 
++proxy, client B right after:      17 429      23 502 
++direct client rotating spoofed header:      17 429      23 502 
++== promtool
++Checking monitoring/alerts.yml
++  SUCCESS: 16 rules found
++
++== yaml/json parse
++OK
++PASS: checked 5 file(s) in web/ (no localhost/127.0.0.1, no unsafe DOM sinks, config.js defines apiBase)
+diff --git a/monitoring/alerts.yml b/monitoring/alerts.yml
+index 83a2799..08714ec 100644
+--- a/monitoring/alerts.yml
++++ b/monitoring/alerts.yml
+@@ -43,3 +43,10 @@ groups:
+   - alert: AdminEndpointUsed
+     expr: 'increase(admin_access_total{outcome="allowed"}[5m]) > 0'
+     for: 0m
++
++  - alert: QueueBacklog
++    expr: queue_length > 25
++    for: 2m
++  - alert: HighJobFailureRate
++    expr: 'sum(clamp_min(delta(jobs{status="failed"}[10m]), 0)) / clamp_min(sum(clamp_min(delta(jobs{status=~"failed|succeeded"}[10m]), 0)), 1) > 0.2'
++    for: 1m
+diff --git a/monitoring/anubis/botPolicy.yaml b/monitoring/anubis/botPolicy.yaml
+index f6e0ae1..5f61670 100644
+--- a/monitoring/anubis/botPolicy.yaml
++++ b/monitoring/anubis/botPolicy.yaml
+@@ -2,10 +2,6 @@
+ # Note: Only the local PoW proxy (127.0.0.1:18088) enforces this challenge.
+ # See docs/findings_register.md for what proof-of-work cannot stop (no WAF/CDN).
+ bots:
+-  # Narrow exemption for synthetic health checks (internal Docker network only).
+-  - name: allow-canary-health
+-    user_agent_regex: "^CreditSafe-Canary/1\\.0$"
+-    action: ALLOW
+   # Challenge all standard browsers and automated HTTP clients with SHA-256 PoW.
+   - name: generic-browser-and-cli
+     user_agent_regex: ".*"
+diff --git a/monitoring/grafana/provisioning/dashboards/creditsafe.json b/monitoring/grafana/provisioning/dashboards/creditsafe.json
+index 6e9a91a..a5bf97f 100644
+--- a/monitoring/grafana/provisioning/dashboards/creditsafe.json
++++ b/monitoring/grafana/provisioning/dashboards/creditsafe.json
+@@ -1,19 +1,33 @@
+ {
+   "uid": "creditsafe-overview",
+   "title": "CreditSafe Studio Overview",
+-  "tags": ["creditsafe", "sre"],
++  "tags": [
++    "creditsafe",
++    "sre"
++  ],
+   "timezone": "browser",
+   "schemaVersion": 39,
+   "version": 1,
+   "refresh": "15s",
+-  "time": { "from": "now-1h", "to": "now" },
++  "time": {
++    "from": "now-1h",
++    "to": "now"
++  },
+   "panels": [
+     {
+       "id": 1,
+       "type": "timeseries",
+       "title": "Request Rate (req/s)",
+-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+-      "datasource": { "type": "prometheus", "uid": "Prometheus" },
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 0
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
+       "targets": [
+         {
+           "expr": "sum(rate(http_requests_total[1m])) by (status)",
+@@ -21,14 +35,26 @@
+           "refId": "A"
+         }
+       ],
+-      "fieldConfig": { "defaults": { "unit": "reqps" } }
++      "fieldConfig": {
++        "defaults": {
++          "unit": "reqps"
++        }
++      }
+     },
+     {
+       "id": 2,
+       "type": "timeseries",
+       "title": "5xx Error Rate",
+-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+-      "datasource": { "type": "prometheus", "uid": "Prometheus" },
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 12,
++        "y": 0
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
+       "targets": [
+         {
+           "expr": "sum(rate(http_requests_total{status=~\"5..\"}[2m])) / sum(rate(http_requests_total[2m]))",
+@@ -36,14 +62,28 @@
+           "refId": "A"
+         }
+       ],
+-      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } }
++      "fieldConfig": {
++        "defaults": {
++          "unit": "percentunit",
++          "min": 0,
++          "max": 1
++        }
++      }
+     },
+     {
+       "id": 3,
+       "type": "timeseries",
+       "title": "API Response Time (p95 & avg)",
+-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+-      "datasource": { "type": "prometheus", "uid": "Prometheus" },
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 8
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
+       "targets": [
+         {
+           "expr": "histogram_quantile(0.95, sum(rate(http_request_seconds_bucket[2m])) by (le))",
+@@ -56,14 +96,26 @@
+           "refId": "B"
+         }
+       ],
+-      "fieldConfig": { "defaults": { "unit": "s" } }
++      "fieldConfig": {
++        "defaults": {
++          "unit": "s"
++        }
++      }
+     },
+     {
+       "id": 4,
+       "type": "timeseries",
+       "title": "Queue Length",
+-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+-      "datasource": { "type": "prometheus", "uid": "Prometheus" },
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 12,
++        "y": 8
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
+       "targets": [
+         {
+           "expr": "queue_length",
+@@ -71,14 +123,27 @@
+           "refId": "A"
+         }
+       ],
+-      "fieldConfig": { "defaults": { "unit": "short", "min": 0 } }
++      "fieldConfig": {
++        "defaults": {
++          "unit": "short",
++          "min": 0
++        }
++      }
+     },
+     {
+       "id": 5,
+       "type": "stat",
+       "title": "Job Failures",
+-      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 16 },
+-      "datasource": { "type": "prometheus", "uid": "Prometheus" },
++      "gridPos": {
++        "h": 6,
++        "w": 12,
++        "x": 0,
++        "y": 16
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
+       "targets": [
+         {
+           "expr": "jobs{status=\"failed\"}",
+@@ -86,14 +151,26 @@
+           "refId": "A"
+         }
+       ],
+-      "fieldConfig": { "defaults": { "unit": "short" } }
++      "fieldConfig": {
++        "defaults": {
++          "unit": "short"
++        }
++      }
+     },
+     {
+       "id": 6,
+       "type": "stat",
+       "title": "Worker Health (workers_alive)",
+-      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 16 },
+-      "datasource": { "type": "prometheus", "uid": "Prometheus" },
++      "gridPos": {
++        "h": 6,
++        "w": 12,
++        "x": 12,
++        "y": 16
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
+       "targets": [
+         {
+           "expr": "workers_alive",
+@@ -107,12 +184,45 @@
+           "thresholds": {
+             "mode": "absolute",
+             "steps": [
+-              { "color": "red", "value": null },
+-              { "color": "green", "value": 1 }
++              {
++                "color": "red",
++                "value": null
++              },
++              {
++                "color": "green",
++                "value": 1
++              }
+             ]
+           }
+         }
+       }
++    },
++    {
++      "id": 7,
++      "type": "stat",
++      "title": "Job Failure Rate (10m)",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 22
++      },
++      "datasource": {
++        "type": "prometheus",
++        "uid": "Prometheus"
++      },
++      "targets": [
++        {
++          "expr": "100 * sum(clamp_min(delta(jobs{status=\"failed\"}[10m]), 0)) / clamp_min(sum(clamp_min(delta(jobs{status=~\"failed|succeeded\"}[10m]), 0)), 1)",
++          "legendFormat": "failed %",
++          "refId": "A"
++        }
++      ],
++      "fieldConfig": {
++        "defaults": {
++          "unit": "percent"
++        }
++      }
+     }
+   ]
+-}
++}
+\ No newline at end of file
+diff --git a/tests/test_auth.py b/tests/test_auth.py
+index 0f71271..89093d5 100644
+--- a/tests/test_auth.py
++++ b/tests/test_auth.py
+@@ -119,10 +119,10 @@ def main() -> int:
+         for _ in range(5):
+             c, _ = req("POST", "/api/auth/login", {"username": username, "password": "wrong"})
+             codes.append(c)
+-        assert codes == [401, 401, 401, 401, 429], f"unexpected failure sequence: {codes}"
++        assert codes == [401, 401, 401, 401, 401], f"unexpected failure sequence: {codes}"
+         code, _ = req("POST", "/api/auth/login", {"username": username, "password": password})
+-        assert code == 429, f"expected 429 while locked out, got {code}"
+-        print(f"PASS: lockout triggered on 5th failure ({codes}) and blocked correct password (429)")
++        assert code == 401, f"expected 401 while locked out, got {code}"
++        print(f"PASS: lockout triggered on 5th failure ({codes}) and blocked correct password (generic 401)")
+ 
+         # 7. api role cannot directly SELECT auth_credentials or auth_sessions
+         for tbl in ("auth_credentials", "auth_sessions"):
+diff --git a/web/nginx.conf b/web/nginx.conf
+index 775aafe..1ac8114 100644
+--- a/web/nginx.conf
++++ b/web/nginx.conf
+@@ -1,4 +1,12 @@
+-limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;
++# Trust a forwarded client IP only from the two known proxies (static IPs in docker-compose.yml).
++map $http_x_real_ip $anubis_client { "" $remote_addr; default $http_x_real_ip; }
++map $http_cf_connecting_ip $cf_client { "" $remote_addr; default $http_cf_connecting_ip; }
++map $remote_addr $client_ip {
++    default     $remote_addr;
++    172.28.0.10 $anubis_client;
++    172.28.0.11 $cf_client;
++}
++limit_req_zone $client_ip zone=api_limit:10m rate=10r/s;
+ limit_req_status 429;
+ 
+ server {
+@@ -23,6 +31,10 @@ server {
+     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'" always;
+     add_header Cache-Control "no-cache" always;
+ 
++    # web/ is the document root, so block server-side files inside it.
++    location ^~ /certs/ { return 404; }
++    location = /nginx.conf { return 404; }
++
+     location /api/ {
+         limit_req zone=api_limit burst=20 nodelay;
+         proxy_pass $api_upstream;
