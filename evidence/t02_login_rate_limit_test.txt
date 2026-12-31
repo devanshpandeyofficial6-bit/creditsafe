@@ -1,0 +1,8 @@
+=== ITEM 2: LOGIN RATE LIMIT TEST (1r/s burst=5) 2027-01-01T04:25:09.6411375+05:30 ===
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+PASS: checked 5 file(s) in web/ (no localhost/127.0.0.1, no unsafe DOM sinks, config.js defines apiBase)
+--- BURST 20 POST /api/auth/login on 127.0.0.1:18080 ---
+main_18080_counts= {401: 6, 429: 14}
+--- BURST 20 POST /api/auth/login on internal web:8081 ---
+tunnel_8081_counts= {401: 6, 429: 14}
