@@ -1,5 +1,9 @@
 # CreditSafe Studio
 
+Safe for your credits. No video, no charge. Your credits are spent only on success.
+
+CreditSafe is a working name for this assignment, not affiliated with the company Creditsafe.
+
 Local credit-backed async job submission stack with Nginx reverse proxy, FastAPI API, RQ workers (`replicas: 20`), PostgreSQL (with Row-Level Security), Redis, sweeper reconciler, Playwright synthetic canary, Prometheus alerts, and provisioned Grafana dashboard.
 
 ## Quickstart
