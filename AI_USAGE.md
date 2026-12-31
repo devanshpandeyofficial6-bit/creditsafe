@@ -18,6 +18,7 @@ This document records how AI tools were used on `creditsafe` and what was verifi
   - Added `_resolve_url()` in `canary/canary.py` for Chromium 15x single-label Docker DNS (`F-17`), logging-only `request_id` on `job_created`/`enqueue_failed`, read-only `GET /api/ledger`, original `web/flow.svg`, restyled `web/` UI with tagline & header polish, cache-busting, and `Cache-Control: no-cache`.
   - Executed scripted (`urllib`) and headless Playwright audit probes (`docs/agent_audit.md`, `evidence/task2_audit_probes.txt`) after the interactive browser subagent hit a safety-filter false positive.
   - Closed direct `api` host port `127.0.0.1:18000` (`F-18`) and documented that adding `uvicorn` workers requires multiprocess Prometheus metrics first (`F-07`).
+  - Implemented `hardening` branch items: (1) `SECURITY DEFINER` `lookup_user_id` + `REVOKE SELECT ON users FROM api` + repeatable migration runner (`db/zz_run_migrations.sh`), (3) per-user cap of 3 active jobs (`429`), (4) `user`/`admin` roles + read-only `/api/admin/summary` (`403`) + admin alerts, (5) fictional worker-only internal prompt + isolation test, (6) `SweeperFailing`/`SweeperDown` alerts + `NoWorkers` stale-sweeper guard, (7) Alertmanager `v0.27.0` → local `alert-logger` (no person notified), (8) local HTTPS `127.0.0.1:18443` with gitignored self-signed cert, (9) real non-destructive rollback drill, (10) `psycopg-pool==3.3.4` after measuring connect overhead.
 
 ## Verified by Evidence in This Repo
 
