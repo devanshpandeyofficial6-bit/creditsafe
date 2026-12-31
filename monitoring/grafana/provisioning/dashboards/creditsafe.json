@@ -123,7 +123,7 @@
       "datasource": { "type": "prometheus", "uid": "Prometheus" },
       "targets": [
         {
-          "expr": "(100 * (increase(jobs{status=\"failed\"}[1h]) / (increase(jobs{status=\"failed\"}[1h]) + increase(jobs{status=\"succeeded\"}[1h]) > 0))) or vector(0)",
+          "expr": "(100 * (sum(increase(jobs{status=\"failed\"}[1h])) / (sum(increase(jobs{status=\"failed\"}[1h])) + sum(increase(jobs{status=\"succeeded\"}[1h])) > 0))) or vector(0)",
           "legendFormat": "failure % (1h)",
           "refId": "A"
         }
