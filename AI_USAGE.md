@@ -27,7 +27,8 @@ This document records how AI tools were used on `creditsafe` and what was verifi
     - Fix 4 (`76e38e5`): Verified Anubis overwrites `X-Real-IP`, pinned `anubis` (`10.250.0.10`) and `web` (`10.250.0.20`) on `anubis_edge`, configured Nginx `set_real_ip_from 10.250.0.10; real_ip_header X-Real-IP;`, and verified direct spoofed headers are ignored (`evidence/r04_anubis_real_ip_test.txt`).
     - Fix 5 (`bac16a0`): Reconciled stale docs across `README.md`, `docs/postmortem.md`, `docs/release-gates.md`, `docs/runbook.md`, and `docs/findings_register.md` (Alertmanager, 14 alert rules, Anubis, port 18000, deep canary, CI).
     - Fix 6 (`0466e9b`): Split `docs/architecture.md` into two Mermaid diagrams (system architecture + security trust boundaries with assets, threats, controls, and evidence).
-    - Fix 7 (`4075f60`): Added Grafana `Job Failure Rate (% of finished, 1h)` panel handling zero finished jobs (`monitoring/grafana/provisioning/dashboards/creditsafe.json`, `evidence/r07_grafana_failure_rate_panel.txt`).
+    - Fix 7 (`4075f60`, `bc1e0b8`): Added Grafana `Job Failure Rate (% of finished, 1h)` panel handling zero finished jobs (`monitoring/grafana/provisioning/dashboards/creditsafe.json`, `evidence/r07_grafana_failure_rate_panel.txt`).
+    - Follow-up security fixes (`H-15` + uniform login `401`): Blocked `/certs/` and `/nginx.conf` in `web/nginx.conf` with `return 404;`, regenerated self-signed TLS cert (`evidence/r08_nginx_certs_exposure_fix.txt`), updated `app/api.py` and `tests/test_auth.py` to return uniform `401 "invalid credentials"` with `_DUMMY_HASH` verification on locked logins, and updated `README.md` Known Limitations (no Cloudflare/WAF, `p95` based on one run each way, two-client rate limit untested).
 
 ## Verified by Evidence in This Repo
 

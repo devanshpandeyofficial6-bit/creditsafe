@@ -1,0 +1,11 @@
+=== H-15: /certs/server.key & /nginx.conf EXPOSURE FIX ===
+--- BEFORE (status codes only; never key contents) ---
+path=/certs/server.key port_18080=403 port_18443=403 port_18088=200 (Anubis PoW challenge)
+path=/nginx.conf port_18080=200 port_18443=200 port_18088=500
+--- AFTER (cert regenerated, web restarted; return 404 added) ---
+path=/certs/server.key port_18080=404 port_18443=404 port_18088=200 (Anubis PoW challenge; no key leaked)
+path=/nginx.conf port_18080=404 port_18443=404 port_18088=200 (Anubis PoW challenge; no config leaked)
+--- NGINX TEST ---
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+note: Even though 18088 returns Anubis PoW HTML (200) for unauthenticated requests, Nginx itself returns 404 for both paths behind Anubis.

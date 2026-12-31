@@ -79,9 +79,13 @@ def login(request: Request, body: LoginRequest):
                 cur.execute("SELECT %s::timestamptz > now()", (locked_until,))
                 is_locked = bool(cur.fetchone()[0])
             if is_locked:
+                try:
+                    _PH.verify(_DUMMY_HASH, body.password)
+                except (VerifyMismatchError, InvalidHashError):
+                    pass
                 AUTH_EVENTS.labels("locked").inc()
                 log("login_locked", request_id=rid, user_id=uid)
-                fail_status, fail_detail = 429, "account temporarily locked"
+                fail_status, fail_detail = 401, "invalid credentials"
             else:
                 try:
                     _PH.verify(password_hash, body.password)
@@ -94,7 +98,7 @@ def login(request: Request, body: LoginRequest):
                     if new_locked is not None:
                         AUTH_EVENTS.labels("lockout_triggered").inc()
                         log("account_locked", request_id=rid, user_id=uid, failed_attempts=new_fails)
-                        fail_status, fail_detail = 429, "account temporarily locked"
+                        fail_status, fail_detail = 401, "invalid credentials"
                     else:
                         AUTH_EVENTS.labels("bad_password").inc()
                         log("login_failed", request_id=rid, user_id=uid, failed_attempts=new_fails)
