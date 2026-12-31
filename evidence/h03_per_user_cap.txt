@@ -1,0 +1,18 @@
+﻿=== ITEM 3: PER-USER CAP OF 3 ACTIVE JOBS (429) ===
+PASS: job 1 accepted (HTTP 202)
+PASS: job 2 accepted (HTTP 202)
+PASS: job 3 accepted (HTTP 202)
+PASS: replay of existing active job succeeds at cap (HTTP 202, replayed=True)
+PASS: 4th active job rejected (HTTP 429: too many active jobs (max 3))
+PASS: nothing reserved on 429 rejection (balance=7, expected 7)
+CAP_TEST_EXIT: 0
+--- CANARY ---
+canary-1  | {"ts": 1798745564.8046136, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798745566.2934499, "event": "canary_ok", "duration_s": 1.489, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+--- tests/smoke.py ---
+PASS no double charge
+PASS user B cannot read A's job
+PASS job succeeded
+PASS job failed
+PASS failed job refunded
+SMOKE_EXIT: 0
