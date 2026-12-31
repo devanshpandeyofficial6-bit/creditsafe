@@ -94,6 +94,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      default:
+      anubis_edge:
+        ipv4_address: 10.250.0.20
   anubis:
     image: ghcr.io/techarohq/anubis:v1.25.0
     restart: unless-stopped
@@ -105,10 +109,14 @@ services:
       METRICS_BIND: ":9090"
       SERVE_ROBOTS_TXT: "true"
       USE_REMOTE_ADDRESS: "true"
-      TARGET: "http://web:80"
+      TARGET: "http://10.250.0.20:80"
       POLICY_FNAME: "/data/cfg/botPolicy.yaml"
     volumes:
       - "./monitoring/anubis/botPolicy.yaml:/data/cfg/botPolicy.yaml:ro"
+    networks:
+      default:
+      anubis_edge:
+        ipv4_address: 10.250.0.10
     depends_on:
       web:
         condition: service_healthy
@@ -144,3 +152,8 @@ services:
 volumes:
   pg:
   grafana:
+networks:
+  anubis_edge:
+    ipam:
+      config:
+        - subnet: 10.250.0.0/24

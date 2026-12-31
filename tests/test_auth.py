@@ -114,15 +114,20 @@ def main() -> int:
         assert code == 401, f"expected 401 for expired session, got {code}"
         print("PASS: expired session returns 401")
 
-        # 6. Lockout after 5 repeated failures -> 429 even with correct password
+        # 6. Lockout after 5 repeated failures -> uniform 401 "invalid credentials" even with correct password
         codes = []
+        details = []
         for _ in range(5):
-            c, _ = req("POST", "/api/auth/login", {"username": username, "password": "wrong"})
+            c, d = req("POST", "/api/auth/login", {"username": username, "password": "wrong"})
             codes.append(c)
-        assert codes == [401, 401, 401, 401, 429], f"unexpected failure sequence: {codes}"
-        code, _ = req("POST", "/api/auth/login", {"username": username, "password": password})
-        assert code == 429, f"expected 429 while locked out, got {code}"
-        print(f"PASS: lockout triggered on 5th failure ({codes}) and blocked correct password (429)")
+            details.append(d.get("detail"))
+        assert codes == [401, 401, 401, 401, 401], f"unexpected failure sequence: {codes}"
+        assert all(x == "invalid credentials" for x in details), f"non-uniform failure details: {details}"
+        code, locked_data = req("POST", "/api/auth/login", {"username": username, "password": password})
+        assert code == 401 and locked_data.get("detail") == "invalid credentials", (
+            f"expected uniform 401 invalid credentials while locked out, got {code} {locked_data}"
+        )
+        print(f"PASS: lockout returns uniform 401 'invalid credentials' ({codes}) and blocks correct password (401)")
 
         # 7. api role cannot directly SELECT auth_credentials or auth_sessions
         for tbl in ("auth_credentials", "auth_sessions"):

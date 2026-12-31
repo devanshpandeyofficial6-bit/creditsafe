@@ -63,87 +63,85 @@ Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hou
 
 ## 5. Credit Refund Plan (312 Failed Attempts — Append-Only & Idempotent)
 
-### Labeled Assumptions
-- **Assumption A1:** The incident window covers `10:05`–`14:10 IST` on the incident date (exact calendar date to be filled at execution time).
-- **Assumption A2:** Original credit deduction records exist in `ledger` (e.g. `kind = 'reserve'` or equivalent debit record) with a unique `deduction_id` / `id` and `job_id`.
-- **Assumption A3:** Successful video deliveries are durably recorded in `videos` / `jobs` (`status = 'succeeded'`, or matching delivery table in production) and can be matched against original deduction records.
-- **Assumption A4:** Each unrefunded failed attempt corresponds to exactly `1` deducted credit (must be verified from `abs(amount)` on each original deduction row before executing).
-- **Assumption A5:** Refunds are executed by a privileged reconciliation/owner role (never by the `api` role, which is blocked from `grant`/`UPDATE`/`DELETE` on `ledger` in `evidence/step5_db_security_test.txt`).
+### Labeled Assumptions & Schema Reality
+- **Assumption A1:** The incident window covers `10:05`–`14:10 IST` on the incident date (exact calendar date filled at execution time).
+- **Assumption A2:** In this repository's schema (`db/init.sh`), `ledger` has **no `created_at` column**. Because `jobs` and the `reserve` row in `ledger` are inserted in the **same transaction** (`app/api.py`), the incident window is filtered on `jobs.created_at` joined via `ledger.job_id`.
+- **Assumption A3:** Each unrefunded attempt corresponds to `abs(amount)` on its `reserve` row (`1` credit in this schema).
+- **Assumption A4:** Refunds are executed by a privileged `owner` / reconciliation role (never by the `api` role, which is blocked from `grant`/`UPDATE`/`DELETE` on `ledger`).
+- **Separate reconciliation required:** Deductions with **no matching `jobs` record** (`ledger.job_id IS NULL` or missing job row) cannot be matched by this query. Because the fictional incident's deduction mechanism is unknown (browser requests to `http://localhost:8000/api` may never have reached the server), any orphaned deductions must be investigated and reconciled separately against payment/audit logs.
 
-### Step 1 — Match Original Deduction Records Against Successful Videos (Read-Only)
-Build the exact candidate set directly from the **original deduction records**, excluding any deduction matched to a **successful video** or already refunded:
+### Step 1 — Read-Only Candidate Audit
+Find `reserve` rows in the incident window whose job has **neither** a `settle` row **nor** a `release` row (excludes both succeeded/settled jobs and already-refunded jobs):
 
 ```sql
--- Read-only audit: list original deductions in the incident window with NO successful video
--- and NO existing refund keyed to that deduction.
 SELECT
-  d.id           AS original_deduction_id,
+  d.id          AS reserve_id,
   d.user_id,
   d.job_id,
-  abs(d.amount)  AS refund_amount,
-  d.created_at   AS deducted_at,
-  j.status       AS job_status
+  abs(d.amount) AS refund_amount,
+  j.status      AS job_status,
+  j.created_at  AS job_created_at
 FROM ledger d
-LEFT JOIN jobs j
-  ON j.id = d.job_id
- AND j.status = 'succeeded'      -- Assumption A3: replace with video delivery table if separate
-LEFT JOIN ledger r
-  ON r.refund_key = 'incident-friday-refund:' || d.id::text  -- unique refund key
-WHERE d.kind = 'reserve'         -- Assumption A2: original debit/deduction kind
+JOIN jobs j ON j.id = d.job_id
+WHERE d.kind = 'reserve'
   AND d.amount < 0
-  AND d.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
-  AND d.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
-  AND j.id IS NULL               -- NO matching successful video
-  AND r.id IS NULL               -- NOT already refunded
+  AND j.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
+  AND j.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
+  AND NOT EXISTS (
+    SELECT 1 FROM ledger o
+    WHERE o.job_id = d.job_id
+      AND o.kind IN ('settle', 'release')
+  )
 ORDER BY d.id;
 ```
 
-- **Gate:** Confirm the returned row count matches **`312`** (and investigate any discrepancy before proceeding). Save the exported list of `original_deduction_id` / `user_id` to an internal ticket, never to public Git.
+- **Gate:** Confirm the returned row count matches **`312`** before proceeding (investigate any discrepancy).
 
-### Step 2 — Enforce a Unique Refund Key & Run a Dry Run
-Before issuing any refund, ensure the ledger (or a dedicated `credit_refunds` table) enforces a **unique refund key** so the script can **never pay twice**:
+### Step 2 — Atomic Dry Run (`ROLLBACK`), Lock Jobs, and Rely on Existing Unique Constraints
+No new `refund_key` column is needed: `db/init.sh` already enforces `UNIQUE(job_id, kind)` and the partial unique index `one_outcome ON ledger(job_id) WHERE kind IN ('settle','release')`, so a job can never be both settled and released or refunded twice.
 
-```sql
--- Schema prerequisite (if not already present; use a separate credit_refunds table
--- if ledger schema cannot be altered):
--- ALTER TABLE ledger ADD COLUMN IF NOT EXISTS refund_key text;
--- CREATE UNIQUE INDEX IF NOT EXISTS uniq_refund_key ON ledger (refund_key) WHERE refund_key IS NOT NULL;
-```
-
-Run the exact refund **inside a rolled-back dry run** first:
+In **one transaction**, lock the candidate `jobs` rows (`FOR UPDATE`), transition any still-`queued`/`running` jobs to `failed` (so a live worker calling `finish()` sees zero matching rows and cannot settle or release them later), and insert the `release` rows:
 
 ```sql
 BEGIN;
 
 WITH candidates AS (
-  SELECT d.id AS original_deduction_id, d.user_id, d.job_id, abs(d.amount) AS refund_amount
-  FROM ledger d
-  LEFT JOIN jobs j ON j.id = d.job_id AND j.status = 'succeeded'
-  WHERE d.kind = 'reserve'
-    AND d.amount < 0
-    AND d.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
-    AND d.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
-    AND j.id IS NULL
+  SELECT j.id AS job_id, d.user_id, abs(d.amount) AS refund_amount
+  FROM jobs j
+  JOIN ledger d ON d.job_id = j.id AND d.kind = 'reserve' AND d.amount < 0
+  WHERE j.created_at >= '<INCIDENT_DATE> 10:05:00+05:30'
+    AND j.created_at <= '<INCIDENT_DATE> 14:10:00+05:30'
+    AND NOT EXISTS (
+      SELECT 1 FROM ledger o
+      WHERE o.job_id = j.id
+        AND o.kind IN ('settle', 'release')
+    )
+  FOR UPDATE OF j
+),
+marked_failed AS (
+  UPDATE jobs j
+  SET status = 'failed', updated_at = now()
+  FROM candidates c
+  WHERE j.id = c.job_id
+    AND j.status IN ('queued', 'running')
+  RETURNING j.id
 )
-INSERT INTO ledger (user_id, job_id, kind, amount, refund_key)
-SELECT
-  c.user_id,
-  c.job_id,
-  'release',
-  c.refund_amount,
-  'incident-friday-refund:' || c.original_deduction_id::text
+INSERT INTO ledger (user_id, job_id, kind, amount)
+SELECT c.user_id, c.job_id, 'release', c.refund_amount
 FROM candidates c
-ON CONFLICT (refund_key) WHERE refund_key IS NOT NULL DO NOTHING;
+ON CONFLICT DO NOTHING;
 
--- Verify exact row count = 312 and sample balances before committing
+-- Verify exact inserted row count = 312 and spot-check balances before committing
 ROLLBACK;
 ```
 
-### Step 3 — Execute & Verify Idempotency
-1. Only after the dry run confirms **`312`** exact rows and spot-checks match finance expectations, replace `ROLLBACK;` with `COMMIT;`.
-2. Re-run the exact same script a second time → confirm **`0` rows inserted** (proves the unique `refund_key` prevents double payment).
-3. Re-run the Step 1 read-only audit query → confirm **`0` unrefunded deductions** remain.
-4. Confirm Prometheus `credits_unreconciled == 0` and notify affected users with a concise summary of refunded credits.
+### Step 3 — Commit & Verify Idempotency
+1. After the dry run confirms the expected count, replace `ROLLBACK;` with `COMMIT;`.
+2. Re-run the exact same transaction → confirm **`0` rows inserted** (existing unique constraints + `NOT EXISTS` prevent double refunds).
+3. Re-run Step 1 → confirm **`0` candidates** remain.
+4. Confirm Prometheus `credits_unreconciled == 0` and verify any orphaned deductions (`job_id IS NULL`) separately.
+
+*(Verified on a scratch database with seeded `succeeded`, already-`released`, `queued`, and `running` jobs in `evidence/r01_refund_sql_test.txt`.)*
 
 ---
 
@@ -154,9 +152,9 @@ ROLLBACK;
 | 1 | Replace hardcoded `http://localhost:8000/api` with relative `/api` in `web/config.js` behind Nginx reverse proxy. | **P0** | Frontend Lead | Done (`web/config.js`, `web/nginx.conf`). |
 | 2 | Add automated CI/pre-deploy check (`scripts/check_frontend.py`) rejecting `localhost`, `127.0.0.1`, and unsafe DOM sinks in `web/`. | **P0** | Platform / CI Lead | Done (`scripts/check_frontend.py`, `.github/workflows/ci.yml`). |
 | 3 | Deploy synthetic Playwright canary clicking `Generate` every 60s with `CanaryFailing` Prometheus alert (target MTTD < 2 min vs `2h 20m`). | **P0** | SRE / On-Call Lead | Done (`canary/canary.py`, `monitoring/alerts.yml`; `102.4s` verified in `evidence/fix2_localhost_break_test.txt`). |
-| 4 | Execute append-only, dry-run-verified, unique-`refund_key` credit refund for all `312` matched deductions. | **P0** | Payments / Billing Lead | Plan documented (Section 5); applies to fictional incident only. |
+| 4 | Execute append-only, dry-run-verified credit refund using `jobs.created_at`, locking candidate jobs (`FOR UPDATE`), and relying on existing `UNIQUE(job_id, kind)` + `one_outcome` constraints. | **P0** | Payments / Billing Lead | Plan documented & scratch-DB tested (`evidence/r01_refund_sql_test.txt`); applies to fictional incident only. |
 | 5 | Investigate and confirm **how** credits were deducted when requests targeted `http://localhost:8000/api`; ensure billing deductions only occur server-side within an atomic job transaction. | **P1** | Backend Lead | Open for fictional incident *(actual repo uses atomic reservation + `one_outcome` unique index)*. |
 | 6 | Require passing CI gates and rollback checklist for all deploys; freeze manual Friday deploys. | **P1** | Engineering Manager | Documented in `docs/runbook.md` (Release Gates). |
 | 7 | Propagate `request_id` across `request`, `job_created`, and `enqueue_failed` API logs for faster incident correlation. | **P1** | Backend Lead | Done (`app/api.py`, `evidence/step5_request_id_trace.txt`). |
-| 8 | Add Alertmanager external routing (Slack/Email/PagerDuty) so `CanaryFailing` and `CreditsUnreconciled` page on-call instead of relying on WhatsApp complaints. | **P2** | SRE Lead | Open / Untested (no Alertmanager configured yet). |
-| 9 | Extend synthetic canary beyond a single replayed idempotency key to periodically verify full queue and worker video completion. | **P2** | SRE / QA Lead | Open (`README.md` Known limitations). |
+| 8 | Add Alertmanager external routing so `CanaryFailing` and `CreditsUnreconciled` page on-call instead of relying on WhatsApp complaints. | **P2** | SRE Lead | Done (`alertmanager v0.27.0` → `alert-logger` → Discord webhook from `.env`; `NoWorkers` firing/resolved HTTP `204` verified in `evidence/h22_noworkers_stop_and_kill_test.txt`). |
+| 9 | Extend synthetic canary beyond a single replayed idempotency key to periodically verify full queue and worker video completion. | **P2** | SRE / QA Lead | Done (`canary/deep_canary.py`, every 10m with own user & alerts; `evidence/h11_deep_canary.txt`). |

@@ -40,7 +40,7 @@ foreach ($m in @("001_harden_users.sql","002_user_roles.sql","003_auth_sessions.
 
 - **Web UI & API proxy (HTTP, localhost only):** http://127.0.0.1:18080 (`api` is internal-only; direct host port `18000` removed to close `F-18`)
 - **Web UI & API proxy (HTTPS, self-signed local cert):** https://127.0.0.1:18443 (`web/certs/` is gitignored)
-- **Anubis PoW Bot-Challenge Proxy (`v1.25.0`, localhost only):** http://127.0.0.1:18088 (exempts only `CreditSafe-Canary/1.0` UA)
+- **Anubis PoW Bot-Challenge Proxy (`v1.25.0`, localhost only):** http://127.0.0.1:18088 (no User-Agent bypass; canaries call internal `http://web:80` directly)
 - **Prometheus Alerts:** http://127.0.0.1:9090/alerts
 - **Alertmanager:** http://127.0.0.1:9093 (forwards to `alert-logger`, optional Discord webhook from `.env`)
 - **Grafana Dashboard:** http://127.0.0.1:3000 (`admin` / `GRAFANA_ADMIN_PASSWORD` from `.env`)
@@ -82,10 +82,11 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 
 ## Known Limitations
 
-- **No Cloudflare / WAF / DDoS protection:** there is no WAF or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). An **Anubis `v1.25.0`** proof-of-work proxy is available on `127.0.0.1:18088` (see `monitoring/anubis/botPolicy.yaml`), but PoW **cannot** stop headless browsers that execute JS, credentialed abuse after solving the challenge, distributed botnets, or volumetric DDoS. Direct host ports `18080`/`18443` remain published alongside `18088` for local dev.
+- **No Cloudflare / WAF / DDoS protection:** there is no Cloudflare, WAF, or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). An **Anubis `v1.25.0`** proof-of-work proxy is available on `127.0.0.1:18088` (no UA bypass), but PoW **cannot** stop headless browsers that execute JS, credentialed abuse after solving the challenge, distributed botnets, or volumetric DDoS. Direct host ports `18080`/`18443` remain published alongside `18088` for local dev. **Two-client rate limit behind Anubis is untested** (Docker Desktop NAT collapses localhost clients to one gateway IP).
 - **Shallow + Deep Canary coverage:** the shallow Playwright canary replays one fixed idempotency key every 60s (UI + Nginx + API accept). A separate **deep canary** (`canary/deep_canary.py`, every 600s) submits a real job with a new key through to `succeeded` using its own dedicated user (`DEEP_CANARY_TOKEN` in `.env` — inactive until configured in `.env`).
-- **API accept latency (`p95`):** original `p95` was `2.01s` (5 workers) / `2.05s` (20 workers). Adding `psycopg-pool==3.3.4` (`F-07`) cut 50-concurrent `POST /api/generate` `p95` from `204.59ms` to `95.65ms` (`-53.2%`) while keeping **1 uvicorn worker** so Prometheus metrics remain accurate.
+- **API accept latency (`p95`):** original `p95` was `2.01s` (5 workers) / `2.05s` (20 workers) in `step4_50users_*.txt`. Controlled `k6` `POST /api/generate` rerun (`evidence/r02_k6_p95_before_after_pool.txt`, **based on one run each way**, 50 fresh users, empty queue, 1 uvicorn worker) measured **`p95 = 1.33s` (`37.15 req/s`)** without pooling vs **`p95 = 788.31ms` (`62.61 req/s`, `-40.7%`)** with `psycopg-pool==3.3.4`. *(Earlier `evidence/h10_generate_p95_investigation.txt` measured DB calls only, not HTTP `k6` latency.)* Keeping **1 uvicorn worker** so Prometheus metrics stay accurate.
 - **Redis AUTH password:** enabled (`REDIS_PASSWORD` required in `.env`; unauthenticated `PING` returns `NOAUTH Authentication required.`). Still no KMS/Vault secret rotation.
 - **Alert notification:** Alertmanager (`:9093`) forwards to `alert-logger`, which optionally forwards to `DISCORD_WEBHOOK_URL` from `.env` (never logged). When unset, **no person is notified**.
 - **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` (dry-run only). **Unverified** until the environment and Required reviewers are configured and a real run is approved.
+- **No queue-backlog or job-failure-rate alert:** Grafana displays `Queue Length` and `Job Failure Rate (% of finished, 1h)` (`monitoring/grafana/provisioning/dashboards/creditsafe.json`), but `monitoring/alerts.yml` (14 rules) has **no** alert rule for queue backlog depth or job failure percentage.
 - **Public repository note:** fictional proprietary worker prompt template in `app/worker.py` is a placeholder only; real proprietary prompts must never be committed to a public repo.

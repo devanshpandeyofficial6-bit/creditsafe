@@ -1,0 +1,7 @@
+== FIX 7: GRAFANA JOB FAILURE RATE PANEL (label-fixed PromQL) 2027-01-01T03:06:43.6803947+05:30 ===
+dashboard_json_valid=true (7 panels, id=7)
+promql=(100 * (sum(increase(jobs{status="failed"}[1h])) / (sum(increase(jobs{status="failed"}[1h])) + sum(increase(jobs{status="succeeded"}[1h])) > 0))) or vector(0)
+why_fixed: removed status label mismatch with sum() so failed and succeeded series divide correctly.
+live_1h_failure_rate_pct=1.8867924528301887 (3.01 failed / 159.68 finished)
+live_1m_after_smoke_fail_pct=100 (smoke.py fail job finished in last 1m)
+note: screenshot UNTESTED (Grafana UI login requires GRAFANA_ADMIN_PASSWORD from .env).
