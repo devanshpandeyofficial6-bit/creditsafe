@@ -7,6 +7,7 @@ import json
 import secrets
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -115,14 +116,17 @@ def main() -> int:
         print("PASS: expired session returns 401")
 
         # 6. Lockout after 5 repeated failures -> uniform 401 "invalid credentials" even with correct password
+        # Pace requests slightly so we test API lockout rather than Nginx's 1r/s burst=5 login_limit.
         codes = []
         details = []
         for _ in range(5):
+            time.sleep(1.1)
             c, d = req("POST", "/api/auth/login", {"username": username, "password": "wrong"})
             codes.append(c)
             details.append(d.get("detail"))
         assert codes == [401, 401, 401, 401, 401], f"unexpected failure sequence: {codes}"
         assert all(x == "invalid credentials" for x in details), f"non-uniform failure details: {details}"
+        time.sleep(1.1)
         code, locked_data = req("POST", "/api/auth/login", {"username": username, "password": password})
         assert code == 401 and locked_data.get("detail") == "invalid credentials", (
             f"expected uniform 401 invalid credentials while locked out, got {code} {locked_data}"
