@@ -50,6 +50,8 @@ services:
   alert-logger:
     build: ./alert-logger
     restart: unless-stopped
+    environment:
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
   alertmanager:
     image: prom/alertmanager:v0.27.0
     restart: unless-stopped

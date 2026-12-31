@@ -1,0 +1,10 @@
+=== DISCORD WEBHOOK FORWARDER TEST 2027-01-01T01:43:49.1313791+05:30 ===
+--- 1. LIVE CONTAINER LOG (unconfigured) ---
+alert-logger-1  | {"ts": 1798748014.8908916, "event": "alert_logger_started", "port": 8088, "discord_configured": false, "note": "no person is notified"}
+--- 2. UNIT TEST (unconfigured / rejected prefix / mock forward / no URL leak) ---
+unconfigured: unconfigured {"ts": 1798748029.9648736, "event": "discord_unconfigured", "note": "no person is notified"}
+rejected: rejected {"ts": 1798748029.9649801, "event": "discord_forward_rejected", "reason": "invalid_webhook_prefix"}
+forwarded: forwarded {"ts": 1798748029.9871635, "event": "discord_forward_ok", "http": 204}
+mock_received: {"content": "CreditSafe Alert:\n[FIRING] TestAlert (api)"}
+ALL DISCORD FORWARDER CHECKS PASSED
+exit=0
