@@ -6,14 +6,37 @@ CreditSafe is a working name for this assignment, not affiliated with the compan
 
 Local credit-backed async job submission stack with Nginx reverse proxy, FastAPI API, RQ workers (`replicas: 20`), PostgreSQL (with Row-Level Security), Redis, sweeper reconciler, Playwright synthetic canary, Prometheus alerts, and provisioned Grafana dashboard.
 
-## Quickstart
+## Quickstart (Fresh Clone)
 
-```powershell
-cp .env.example .env      # fill in your own values (see below)
-bash scripts/generate_tls_cert.sh   # generates gitignored self-signed cert in web/certs/
+```bash
+# 1. Create .env from template (fill in unique alphanumeric values, including GRAFANA_ADMIN_PASSWORD)
+cp .env.example .env
+
+# 2. Generate the gitignored self-signed local TLS cert (Linux / macOS / Git Bash):
+bash scripts/generate_tls_cert.sh
+
+# 3. Start the stack (fresh DB volumes run db/init.sh + db/migrations/001..003 automatically)
 docker compose up --build -d
 docker compose ps
 ```
+
+**Windows PowerShell (TLS certificate generation & startup):**
+```powershell
+Copy-Item .env.example .env   # fill in your own values (never commit .env)
+New-Item -ItemType Directory -Force -Path web\certs | Out-Null
+docker run --rm -v "${PWD}\web\certs:/certs" alpine:3.20 sh -c "apk add --no-cache openssl >/dev/null && openssl req -x509 -nodes -newkey rsa:2048 -keyout /certs/server.key -out /certs/server.crt -days 30 -subj '/CN=creditsafe-local' >/dev/null 2>&1"
+docker compose up --build -d
+docker compose ps
+```
+
+**Upgrading an existing database volume** (does not delete data):
+```powershell
+foreach ($m in @("001_harden_users.sql","002_user_roles.sql","003_auth_sessions.sql")) {
+  Get-Content "db\migrations\$m" -Raw | docker compose exec -T db psql -v ON_ERROR_STOP=1 -U owner -d creditsafe
+}
+```
+
+**Optional `.env` keys:** `DEEP_CANARY_TOKEN` (enables scheduled 10m deep canary; generate a dedicated user with `python scripts/seed_deep_canary.py`), `DISCORD_WEBHOOK_URL` (enables Discord forwarding in `alert-logger`; never logged). `REDIS_PASSWORD` is a placeholder in `.env.example` and is not yet wired into `docker-compose.yml`.
 
 - **Web UI & API proxy (HTTP, localhost only):** http://127.0.0.1:18080 (`api` is internal-only; direct host port `18000` removed to close `F-18`)
 - **Web UI & API proxy (HTTPS, self-signed local cert):** https://127.0.0.1:18443 (`web/certs/` is gitignored)
