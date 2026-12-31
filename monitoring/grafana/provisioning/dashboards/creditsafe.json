@@ -113,6 +113,28 @@
           }
         }
       }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Job Failure Rate (% of finished, 1h)",
+      "description": "Failed jobs as a percentage of finished jobs (failed + succeeded) over the past 1h. Returns 0% when zero jobs finished.",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "(100 * (increase(jobs{status=\"failed\"}[1h]) / (increase(jobs{status=\"failed\"}[1h]) + increase(jobs{status=\"succeeded\"}[1h]) > 0))) or vector(0)",
+          "legendFormat": "failure % (1h)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      }
     }
   ]
 }

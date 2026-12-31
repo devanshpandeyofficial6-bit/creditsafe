@@ -1,0 +1,5 @@
+== FIX 7: GRAFANA JOB FAILURE RATE PANEL 2027-01-01T03:02:50.4035739+05:30 ===
+dashboard_json_valid=true (7 panels, id=7 added)
+promql=(100 * (increase(jobs{status="failed"}[1h]) / (increase(jobs{status="failed"}[1h]) + increase(jobs{status="succeeded"}[1h]) > 0))) or vector(0)
+zero_finished_1m_value=0
+note: screenshot UNTESTED (Grafana login requires GRAFANA_ADMIN_PASSWORD from .env; panel JSON and PromQL verified directly).
