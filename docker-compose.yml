@@ -20,28 +20,34 @@ services:
     healthcheck: {test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "owner", "-d", "creditsafe"], interval: 3s, retries: 20}
   redis:
     image: redis:7-alpine
-    command: redis-server --appendonly yes
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 3s}
   api:
     <<: *app
     command: uvicorn app.api:app --host 0.0.0.0 --port 8000
     environment:
       DATABASE_URL: postgresql://api:${APP_DB_PASSWORD}@db/creditsafe
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       DEMO_TOKEN_A: ${DEMO_TOKEN_A}
       DEMO_TOKEN_B: ${DEMO_TOKEN_B}
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_healthy}}
   worker:
     <<: *app
-    command: rq worker --url redis://redis:6379 jobs
+    command: ["python", "-c", "from rq import Worker; from app.common import redis; Worker(['jobs'], connection=redis).work()"]
     deploy: {replicas: 20}
     environment:
       DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@db/creditsafe
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_healthy}}
   sweeper:
     <<: *app
     command: python -m app.sweeper
     environment:
       DATABASE_URL: postgresql://worker:${WORKER_DB_PASSWORD}@db/creditsafe
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_healthy}}
   prometheus:
     image: prom/prometheus:v2.54.1

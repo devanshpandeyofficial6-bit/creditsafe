@@ -36,7 +36,7 @@ foreach ($m in @("001_harden_users.sql","002_user_roles.sql","003_auth_sessions.
 }
 ```
 
-**Optional `.env` keys:** `DEEP_CANARY_TOKEN` (enables scheduled 10m deep canary; generate a dedicated user with `python scripts/seed_deep_canary.py`), `DISCORD_WEBHOOK_URL` (enables Discord forwarding in `alert-logger`; never logged). `REDIS_PASSWORD` is a placeholder in `.env.example` and is not yet wired into `docker-compose.yml`.
+**Optional `.env` keys:** `DEEP_CANARY_TOKEN` (enables scheduled 10m deep canary; generate a dedicated user with `python scripts/seed_deep_canary.py`), `DISCORD_WEBHOOK_URL` (enables Discord forwarding in `alert-logger`; never logged). `REDIS_PASSWORD` is **required** in `.env` (enforced via `--requirepass` on Redis and used by `api`, `worker`, and `sweeper`).
 
 - **Web UI & API proxy (HTTP, localhost only):** http://127.0.0.1:18080 (`api` is internal-only; direct host port `18000` removed to close `F-18`)
 - **Web UI & API proxy (HTTPS, self-signed local cert):** https://127.0.0.1:18443 (`web/certs/` is gitignored)
@@ -85,7 +85,7 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 - **No Cloudflare / WAF / DDoS protection:** there is no WAF or CDN in front of the app. Rate limiting is enforced only per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). An **Anubis `v1.25.0`** proof-of-work proxy is available on `127.0.0.1:18088` (see `monitoring/anubis/botPolicy.yaml`), but PoW **cannot** stop headless browsers that execute JS, credentialed abuse after solving the challenge, distributed botnets, or volumetric DDoS. Direct host ports `18080`/`18443` remain published alongside `18088` for local dev.
 - **Shallow + Deep Canary coverage:** the shallow Playwright canary replays one fixed idempotency key every 60s (UI + Nginx + API accept). A separate **deep canary** (`canary/deep_canary.py`, every 600s) submits a real job with a new key through to `succeeded` using its own dedicated user (`DEEP_CANARY_TOKEN` in `.env` — inactive until configured in `.env`).
 - **API accept latency (`p95`):** original `p95` was `2.01s` (5 workers) / `2.05s` (20 workers). Adding `psycopg-pool==3.3.4` (`F-07`) cut 50-concurrent `POST /api/generate` `p95` from `204.59ms` to `95.65ms` (`-53.2%`) while keeping **1 uvicorn worker** so Prometheus metrics remain accurate.
-- **Redis AUTH password:** `REDIS_PASSWORD` placeholder is in `.env.example`, not yet wired into `docker-compose.yml` until added to local `.env`.
+- **Redis AUTH password:** enabled (`REDIS_PASSWORD` required in `.env`; unauthenticated `PING` returns `NOAUTH Authentication required.`). Still no KMS/Vault secret rotation.
 - **Alert notification:** Alertmanager (`:9093`) forwards to `alert-logger`, which optionally forwards to `DISCORD_WEBHOOK_URL` from `.env` (never logged). When unset, **no person is notified**.
 - **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` (dry-run only). **Unverified** until the environment and Required reviewers are configured and a real run is approved.
 - **Public repository note:** fictional proprietary worker prompt template in `app/worker.py` is a placeholder only; real proprietary prompts must never be committed to a public repo.

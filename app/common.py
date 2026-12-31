@@ -1,9 +1,14 @@
 import json, os, threading, time
+from urllib.parse import quote
 from psycopg_pool import ConnectionPool
 from redis import Redis
 from rq import Queue
 
-redis = Redis.from_url("redis://redis:6379")
+_redis_pw = os.environ.get("REDIS_PASSWORD", "")
+_redis_url = os.environ.get("REDIS_URL") or (
+    f"redis://:{quote(_redis_pw, safe='')}@redis:6379" if _redis_pw else "redis://redis:6379"
+)
+redis = Redis.from_url(_redis_url)
 queue = Queue("jobs", connection=redis)
 
 _pool_lock = threading.Lock()
