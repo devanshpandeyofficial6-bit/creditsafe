@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import time
+from urllib.parse import urlsplit, urlunsplit
 from playwright.sync_api import sync_playwright
 from prometheus_client import Counter, Gauge, start_http_server
 
@@ -22,12 +24,23 @@ def log(event: str, **fields) -> None:
     print(json.dumps({"ts": time.time(), "event": event, **fields}), flush=True)
 
 
+def _resolve_url(url: str) -> str:
+    """Resolve hostname via system DNS so Chromium works with single-label Docker service names."""
+    parts = urlsplit(url)
+    if not parts.hostname:
+        return url
+    ip = socket.gethostbyname(parts.hostname)
+    netloc = f"{ip}:{parts.port}" if parts.port else ip
+    return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+
+
 def run_once(token: str) -> tuple[bool, str]:
+    target_url = _resolve_url(CANARY_URL)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
             page = browser.new_page()
-            page.goto(CANARY_URL, wait_until="networkidle", timeout=15000)
+            page.goto(target_url, wait_until="networkidle", timeout=15000)
             page.fill("#token", token)
             page.fill("#prompt", "canary check")
             page.fill("#idem-key", IDEM_KEY)

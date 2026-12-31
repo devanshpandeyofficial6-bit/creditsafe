@@ -1,0 +1,17 @@
+﻿=== CANARY v1.66.0 LOCALHOST BREAK TEST ===
+PRE_TEST_CANARY_ALERT_COUNT: 0
+CHECK_FRONTEND_BROKEN_EXIT: 1
+FAIL: frontend check failed:
+  web/config.js:4: forbidden host reference (localhost/127.0.0.1): apiBase: "http://localhost:8000/api",
+BREAK_UTC: 2026-12-31T06:28:08Z
+PENDING_UTC: 2026-12-31T06:28:25Z (+17.1s) activeAt=2026-12-31T06:28:20.09607555Z
+FIRING_UTC: 2026-12-31T06:29:26Z (+77.4s) activeAt=2026-12-31T06:28:20.09607555Z
+RESTORED_UTC: 2026-12-31T06:29:26Z
+CHECK_FRONTEND_RESTORED_EXIT: 0
+PASS: checked 5 file(s) in web/ (no localhost/127.0.0.1, no unsafe DOM sinks, config.js defines apiBase)
+RESOLVED_UTC: 2026-12-31T06:29:53Z
+--- FINAL CANARY LOGS ---
+canary-1  | {"ts": 1798698492.8941307, "event": "canary_fail", "duration_s": 1.876, "detail": "http=ERR msg=Network error while generating job: Failed to fetch"}
+canary-1  | {"ts": 1798698554.402454, "event": "canary_fail", "duration_s": 1.514, "detail": "http=ERR msg=Network error while generating job: Failed to fetch"}
+canary-1  | {"ts": 1798698568.6628618, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798698570.503592, "event": "canary_ok", "duration_s": 1.841, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}

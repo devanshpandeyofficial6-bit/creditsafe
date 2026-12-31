@@ -1,2 +1,2 @@
-playwright==1.49.1
+playwright==1.66.0
 prometheus-client==0.21.0

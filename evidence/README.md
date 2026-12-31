@@ -26,6 +26,9 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 14 | `14_canary_failing_localhost_config.png` | Fix 2: Prometheus `/alerts` after setting `apiBase: "http://localhost:8000/api"` in `web/config.js`. Request blocked by CSP (`connect-src 'self'`). `CanaryFailing` in **FIRING** (red) state (`Inactive (5)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:11:05.09607555Z`, `Value: 0`. | **PASS (102.4s to FIRING)** |
 | 15 | `15_high_auth_failure_rate_firing.png` | Step 4: Prometheus `/alerts` after k6 50-user load & scraping test. `HighAuthFailureRate` (`sum(rate(http_requests_total{status="401"}[1m])) > 5`, `for: 30s`) in **FIRING** (red) state (`Inactive (7)`, `Pending (0)`, `Firing (1)`), `Active Since: 2026-12-30T21:47:05.09607555Z`, `Value: 9.146`. | **PASS (FIRING confirmed)** |
 | 16 | `16_grafana_dashboard.png` | Live Grafana `11.3.1` dashboard **CreditSafe Studio Overview** (`Last 3 hours`, `127.0.0.1:3000`): Request Rate (real 401/202/200/404 spikes), API Response Time (`p95` ~2.3–2.4s spikes), Queue Length (~45 then ~30 draining to 0), Job Failures (`4`), Worker Health (`20` green), and 5xx Error Rate (`No data` — zero 5xx series recorded). | **PASS (live data)** |
+| 17 | `17_ci_run_52842861478_before_main.png` | GitHub Actions run `52842861478` (`main` `05ca1e3`, "before"): `frontend-check` PASS, `secret-scan` PASS, `dependency-scan` FAIL (7 `starlette 0.38.6` CVEs, expected), `image-scan` FAIL. | **Before (expected fail)** |
+| 18 | `18_ci_run_52844703725_fake_secret_blocked.png` | GitHub Actions run `52844703725` (`test/fake-secret-blocked` `b16cbc2`): `frontend-check` PASS, **`secret-scan` FAIL** (`leaks found: 1`, exit `1`, expected), `dependency-scan` FAIL, `image-scan` FAIL. PR `#1` closed & branch deleted afterward. | **PASS (secret blocked)** |
+| 19 | `19_ci_run_52855217894_latest_canary_trivy_fail.png` | GitHub Actions run `52855217894` (`main` `177b61d`): `frontend-check` PASS, `secret-scan` PASS, `dependency-scan` PASS (all 7 `starlette` CVEs cleared), `image-scan` FAIL (`creditsafe-api:ci` PASS; `creditsafe-canary:ci` FAIL on `v1.49.1-noble` OS/`virtualenv` CVEs). | **Partial (canary fixed next)** |
 
 ## Command Outputs
 
@@ -55,9 +58,8 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step4_20workers_comparison.md` | Step 4: Side-by-side 5 vs 20 workers table, unauthenticated + authenticated scraping summary, and findings notes (queue capacity bottleneck resolved; `p95 ≈ 2.0s` API accept latency listed as an open limitation). |
 | `step5_db_security_test.txt` | Step 3 (DB RLS/RBAC test): `python tests/test_db_security.py` — all 5 `PASS` checks confirming `api` role cannot read another user's `jobs`/`ledger` rows, grant credits, or `UPDATE`/`DELETE` `ledger` (rolled back cleanly, exit `0`). |
 | `step5_request_id_trace.txt` | Logging-only `request_id` correlation proof: `tests/smoke.py` exit `0` (5/5 `PASS`) + matched API (`job_created` + `request` sharing `request_id=006bc7ab-...` and `job_id=97fd812a-...`) and worker log lines (`attempt 1 → retry → attempt 2 → retry → attempt 3 → job_failed`). |
+| `step6_canary_v166_localhost_break_test.txt` | Upgraded Playwright `v1.66.0` canary `localhost` break test: `check_frontend.py` failed (`exit=1`), `CanaryFailing` went `pending` at `+17.1s` and **`FIRING` at `+77.4s`**, restored `"/api"`, `check_frontend.py` passed (`exit=0`), resolved cleanly (`canary_ok`). |
 
 ## Not Yet Captured / Untested
 
-- GitHub Actions runs (`52842861478` on `main`, `52844703725` / `52845203368` on `test/fake-secret-blocked`) — still `queued` due to active `githubstatus.com` incident (`Run start delays for Actions runners`).
-- Trivy image scan output (configured in `.github/workflows/ci.yml` pinned to `v0.76.2`; waiting for GH Actions runner).
-- Documentation set under `docs/` (Step 5).
+- New GitHub Actions run after pushing upgraded `canary/Dockerfile` (`v1.66.0-noble` + `apt-get upgrade -y` + `virtualenv==21.18.1`) to confirm Trivy `image-scan` goes green.
