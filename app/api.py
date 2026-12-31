@@ -147,9 +147,12 @@ def generate(request: Request, body: Generate, authorization: str = Header(""), 
     with db() as c, c.cursor() as cur:
         uid = user(cur, authorization)
         cur.execute("SELECT pg_advisory_xact_lock(%s)", (uid,))  # one spend at a time per user
-        cur.execute("SELECT id FROM jobs WHERE idem_key=%s", (idempotency_key,))
+        cur.execute("SELECT id, prompt FROM jobs WHERE idem_key=%s", (idempotency_key,))
         old = cur.fetchone()
         if old:
+            if old[1] != body.prompt:
+                log("idempotency_conflict", request_id=rid, user_id=uid, job_id=str(old[0]))
+                raise HTTPException(409, "idempotency key already used with a different prompt")
             return {"job_id": str(old[0]), "replayed": True}
         cur.execute("SELECT count(*) FROM jobs WHERE status IN ('queued','running')")
         if cur.fetchone()[0] >= MAX_ACTIVE_JOBS_PER_USER:

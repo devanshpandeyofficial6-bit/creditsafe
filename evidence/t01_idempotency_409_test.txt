@@ -1,0 +1,6 @@
+=== ITEM 1: IDEMPOTENCY 409 ON PROMPT MISMATCH 2027-01-01T04:21:44.7570954+05:30 ===
+PASS: initial request 202 replayed=False job_id=93448c94-8c2a-4b7b-96ea-a4544e59647b balance=4
+PASS: same key + same prompt returns 202 replayed=True same job_id balance=4
+PASS: same key + different prompt returns 409 (idempotency key already used with a different prompt) balance=4
+CLEANUP: removed temp user id=430
+test_rc=0
