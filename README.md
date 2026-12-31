@@ -4,6 +4,18 @@ Safe for your credits. No video, no charge. Your credits are spent only on succe
 
 CreditSafe is a working name for this assignment, not affiliated with the company Creditsafe.
 
+## Assignment Deliverables Map (Tasks 1–7)
+
+| Task / Deliverable | Status | Primary File(s) & Evidence |
+| --- | --- | --- |
+| **1. Credit-safe API, Worker, RLS, Idempotency & Sweeper** | **PASS** | `app/`, `db/init.sh`, `db/migrations/`, `tests/smoke.py`, `tests/test_db_security.py`, `tests/test_idempotency_conflict.py`, `evidence/step5_db_security_test.txt`, `evidence/t01_idempotency_409_test.txt`, `evidence/test2_*.txt` |
+| **2. Frontend (`web/`), CSP, Check Script & Canaries** | **PASS** | `web/`, `scripts/check_frontend.py`, `canary/canary.py`, `canary/deep_canary.py`, `evidence/21_web_ui_restyled.png`, `evidence/14_canary_failing_localhost_config.png`, `evidence/h11_deep_canary.txt` |
+| **3. CI Security Gates (SHA-pinned, Secret/Dep/Image Scans)** | **PASS** | `.github/workflows/ci.yml`, `.gitleaks.toml`, `docs/release-gates.md`, `evidence/18_ci_run_52844703725_fake_secret_blocked.png`, `evidence/20_ci_run_52917833811_all_green.png` |
+| **4. Load Testing, Rate Limits, Abuse Alerts & Edge WAF** | **PASS** *(Bot Fight Mode untested)* | `loadtest/`, `web/nginx.conf`, `monitoring/anubis/`, `docs/cloudflare.md`, `docs/test_report.md`, `evidence/step4_*.txt`, `evidence/t02_*.txt`, `evidence/t03_*.txt`, `evidence/r10`–`r12` |
+| **5. Monitoring, Alerts, Alertmanager (Discord) & Grafana** | **PASS** | `monitoring/alerts.yml` (16 rules), `monitoring/alertmanager.yml`, `alert-logger/`, `monitoring/grafana/`, `evidence/10_*.png`, `evidence/23_*.png`, `evidence/24_*.png`, `evidence/25_grafana_dashboard_all_panels.png`, `evidence/h22_*.txt` |
+| **6. Incident Postmortem, Runbook, Architecture & Findings** | **PASS** | `docs/postmortem.md`, `docs/runbook.md`, `docs/architecture.md`, `docs/findings_register.md`, `docs/agent_audit.md`, `evidence/r01_refund_sql_test.txt`, `evidence/h09_rollback_drill.txt` |
+| **7. Hardening, Login/Sessions, Redis Auth & Deploy Approval** | **PASS** *(`deploy.yml` dry-run only)* | `db/migrations/001..003`, `app/common.py`, `.github/workflows/deploy.yml`, `evidence/h01`, `h04`, `h05`, `h08`, `h12`, `h19`, `h21`, `t04_deploy_approval_dryrun.txt` |
+
 Local credit-backed async job submission stack with Nginx reverse proxy, FastAPI API, RQ workers (`replicas: 20`), PostgreSQL (with Row-Level Security), Redis, sweeper reconciler, Playwright synthetic canary, Prometheus alerts, and provisioned Grafana dashboard.
 
 ## Quickstart (Fresh Clone)

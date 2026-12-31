@@ -53,5 +53,11 @@ This document records how AI tools were used on `creditsafe` and what was verifi
 
 ## Not Yet Verified / Untested
 
-- Cause of `p95 ≈ 2.0s` API accept latency (open limitation `F-07`; adding `uvicorn` workers requires multiprocess Prometheus metrics first).
-- Interactive browser subagent audit (did not complete due to safety-filter false positive; replaced with scripted & headless Playwright probes).
+- **Cloudflare Bot Fight Mode effect:** Enabled in Cloudflare Dashboard; not independently tested against bot traffic.
+- **API accept latency (`p95`):** `3×` `k6` runs showed no clear HTTP `p95` win from connection pooling alone under `1` `uvicorn` worker (`F-07`; adding `uvicorn` workers requires multiprocess Prometheus metrics first).
+- **Deploy approval workflow:** Verified via approved run `53053205976`, **dry-run only** (no cloud host attached).
+- **Security Events screenshot:** Not captured; verification uses the sanitized JSON export `evidence/r12_cloudflare_security_events_sanitized.json`.
+
+## Verified by me
+
+*(Left blank intentionally for the author to fill in directly.)*

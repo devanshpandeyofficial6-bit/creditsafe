@@ -26,5 +26,5 @@ These gates match what `.github/workflows/ci.yml` actually enforces on every pus
 
 ## Notes
 
-- No Cloudflare, WAF, or DDoS protection is in front of the app; rate limiting is enforced per-IP inside Nginx (`10r/s`, `burst=20 nodelay`, HTTP `429`). Anubis `v1.25.0` (`127.0.0.1:18088`) provides local PoW challenge with no User-Agent bypass, but cannot stop JS-capable headless browsers, credentialed abuse, or volumetric DDoS.
+- Locally managed **Cloudflare Tunnel** (`creditsafe.dpdns.org`, `--profile tunnel`) provides edge TLS, WAF `/api/` rate limiting (`20` blocks verified in `evidence/r12_cloudflare_security_events_sanitized.json`), Managed Rules, and Bot Fight Mode (enabled, effect untested). Local dev also has Nginx rate limits (`api_limit 10r/s burst=20`, `login_limit 1r/s burst=5`) and Anubis `v1.25.0` (`127.0.0.1:18088`, no UA bypass).
 - A passing CI run does **not** prove queue or worker execution beyond local `tests/smoke.py` and the deep canary (`canary/deep_canary.py`).

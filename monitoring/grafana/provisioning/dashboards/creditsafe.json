@@ -31,7 +31,7 @@
       "datasource": { "type": "prometheus", "uid": "Prometheus" },
       "targets": [
         {
-          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[2m])) / sum(rate(http_requests_total[2m]))",
+          "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[2m])) / (sum(rate(http_requests_total[2m])) > 0)) or (0 * (sum(rate(http_requests_total[2m])) > 0))",
           "legendFormat": "5xx ratio",
           "refId": "A"
         }

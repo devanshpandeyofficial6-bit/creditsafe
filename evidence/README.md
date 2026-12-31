@@ -70,7 +70,21 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `r10_cloudflare_tunnel_burst.txt` | Pre-WAF 40-request burst to `https://creditsafe.dpdns.org/api/credits` via locally managed `cloudflared` (`24` `401`, `16` Nginx `429`, `0` Cloudflare `429`/`403`; client IP masked as `<CLIENT_IP>`). |
 | `r11_cloudflare_waf_retest.txt` | Post-WAF 40-request concurrent burst to `https://creditsafe.dpdns.org/api/credits`: `20` `401` (`nginx->api`, `has_x_request_id=True`) and `20` Cloudflare `429` (`error code: 1015`, `has_x_request_id=False`). Public `/certs/server.key` and `/nginx.conf` returned `404`. |
 | `r12_cloudflare_security_events_sanitized.json` | Sanitized Cloudflare Security Events JSON export confirming `20` `ratelimit` blocks (`API rate limit`) on `GET /api/credits` at `22:35:53Z` plus `1` `firewallManaged` block on an outside `POST /` flagged as `CVE-2025-55182` (does not imply the app was vulnerable or that an attack was confirmed). No Security Events screenshot is stored in `evidence/`. |
+| `r01_refund_sql_test.txt` | Scratch-DB verification of corrected `docs/postmortem.md` refund SQL (`jobs.created_at`, `FOR UPDATE`, existing constraints): dry-run clean, commit `INSERT 0 2`, second run `INSERT 0 0`. |
+| `r02_k6_p95_before_after_pool.txt` | Single-run `k6` before/after pooling comparison (later superseded by `3×` benchmark in `t05`). |
+| `r03_anubis_no_ua_bypass.txt` | Verification that spoofed `CreditSafe-Canary/1.0` UA is challenged by Anubis on `127.0.0.1:18088`. |
+| `r04_anubis_real_ip_test.txt` | Verification that Anubis overwrites `X-Real-IP` and Nginx ignores spoofed direct headers. |
+| `r07_grafana_failure_rate_panel.txt` | PromQL verification of Grafana `Job Failure Rate (% of finished, 1h)` panel (`sum(increase(...))`). |
+| `r08_nginx_certs_exposure_fix.txt` | `H-15` before/after status codes (`/nginx.conf` `200 → 404`, `/certs/server.key` `403 → 404`). |
+| `t01_idempotency_409_test.txt` | `tests/test_idempotency_conflict.py` output (`202` replay same prompt, `409` different prompt, no extra charge). |
+| `t02_login_rate_limit_test.txt` | Burst test confirming `login_limit 1r/s burst=5` (`{401: 6, 429: 14}` on both `18080` and `8081`). |
+| `t03_two_client_anubis_rate_limit.txt` | Two-client rate-limit test on `creditsafe_anubis_edge` (direct separate buckets + isolated Anubis `X-Real-IP` forwarding). |
+| `t04_deploy_approval_dryrun.txt` | Approved GitHub Environment `production` dry-run workflow record (run `53053205976`). |
+| `t05_k6_p95_3x_before_after.txt` | `3×` unpooled vs `3×` pooled `k6` `POST /api/generate` `p95` benchmark (no clear HTTP gain under `1` uvicorn worker). |
 
 ## Not Yet Captured / Untested
 
-- None for CI, Grafana, DB security, canary, load tests, or scraping tests. Only the open investigation into `p95 ≈ 2.0s` API accept latency remains documented in `docs/findings_register.md` (`F-07`) and `README.md`.
+- **Cloudflare Bot Fight Mode** effect against real bot traffic.
+- **Cloudflare Security Events screenshot** (sanitized JSON export `r12_cloudflare_security_events_sanitized.json` is committed instead).
+- **Deploy workflow against a real cloud host** (verified as dry-run only in run `53053205976`).
+- **Multi-worker `uvicorn` API latency** (requires multiprocess Prometheus metrics first; see `F-07`).

@@ -5,13 +5,20 @@
 ```mermaid
 flowchart LR
   subgraph CLIENTS["Clients"]
-    USER["User Browser"]
+    PUBUSER["Public User (HTTPS)"]
+    USER["Local User / Dev"]
     SCRAPER["Automated Client / Scraper"]
   end
 
-  subgraph EDGE["Edge (127.0.0.1 only)"]
+  subgraph CF["Public Edge (Cloudflare)"]
+    CFEDGE["Cloudflare Edge (creditsafe.dpdns.org)\nWAF rate limit (/api/ -> 429) + Managed Rules\nBot Fight Mode (enabled, effect untested)"]
+  end
+
+  subgraph EDGE["Local Edge & Tunnel"]
+    CFD["cloudflared 2026.2.0 (--profile tunnel)\ncf_tunnel: 10.251.0.10\n(skips Anubis)"]
     ANUBIS["anubis v1.25.0 (PoW)\n127.0.0.1:18088 -> 10.250.0.10\nNo UA ALLOW bypass"]
-    WEB["web (Nginx 1.27.3-alpine)\n127.0.0.1:18080:80 / 18443:443\n10.250.0.20 (real_ip from 10.250.0.10)"]
+    WEB8081["web :8081 (Nginx, internal only)\ncf_tunnel: 10.251.0.20\nCF-Connecting-IP from 10.251.0.10"]
+    WEB["web :80/:443 (Nginx 1.27.3-alpine)\n127.0.0.1:18080 / 18443\n10.250.0.20 (X-Real-IP from 10.250.0.10)"]
   end
 
   subgraph APP["Application & Queue (internal only)"]
@@ -28,13 +35,17 @@ flowchart LR
     PROM["prometheus v2.54.1\n127.0.0.1:9090 (16 alert rules)"]
     AM["alertmanager v0.27.0\n127.0.0.1:9093"]
     ALOG["alert-logger\nstdout + Discord webhook"]
-    GRAF["grafana 11.3.1\n127.0.0.1:3000"]
+    GRAF["grafana 11.3.1\n127.0.0.1:3000 (7 panels)"]
   end
 
+  PUBUSER -->|"HTTPS"| CFEDGE
+  CFEDGE -->|"QUIC Tunnel (skips Anubis)"| CFD
+  CFD -->|"CF-Connecting-IP"| WEB8081
   USER -->|"PoW HTTP"| ANUBIS
-  ANUBIS -->|"X-Real-IP from 10.250.0.10"| WEB
+  ANUBIS -->|"X-Real-IP"| WEB
   USER -->|"direct HTTP/HTTPS (dev)"| WEB
-  SCRAPER -.->|"429 / PoW"| WEB
+  SCRAPER -.->|"CF 429 / Nginx 429 / PoW"| CFEDGE
+  WEB8081 -->|"proxy_pass $api_upstream"| API
   WEB -->|"proxy_pass $api_upstream"| API
   API -->|"api role"| DB
   API -->|"enqueue"| REDIS
@@ -57,16 +68,20 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  subgraph TB1["TB1: Untrusted Internet / Localhost Client"]
-    A1["Threats: Scraping, credential stuffing,\nheader spoofing, XSS, localhost API bug\nEvidence: step4_scraping_test.txt, r03, r04"]
+  subgraph TB0["TB0: Public Internet -> Cloudflare Edge"]
+    A0["Assets: creditsafe.dpdns.org DNS & TLS\nThreats: API floods, automated exploits\nControls: WAF /api/ rate limit (429), Managed Rules,\nBot Fight Mode (effect untested)\nEvidence: r10, r11, r12"]
   end
 
-  subgraph TB2["TB2: Edge Proxy (Anubis + Nginx)"]
-    C2["Assets: Web UI, /api/* route\nControls: PoW (no UA bypass), CSP,\nlimit_req 10r/s burst=20 (429),\nset_real_ip_from 10.250.0.10 (X-Real-IP)\nEvidence: r03, r04, fix2, step4_k6_after"]
+  subgraph TB1["TB1: Localhost / Untrusted Client"]
+    A1["Threats: Scraping, credential stuffing,\nheader spoofing, XSS, localhost API bug\nEvidence: step4_scraping, r03, r04, t02, t03"]
+  end
+
+  subgraph TB2["TB2: Edge Proxy (cloudflared->:8081 | Anubis->:80)"]
+    C2["Assets: Web UI, /api/*, /api/auth/login\nControls: Tunnel skips Anubis (protected by CF WAF),\nPoW (no UA bypass), CSP, /certs/ & /nginx.conf 404,\nlogin_limit 1r/s burst=5, api_limit 10r/s burst=20\nEvidence: r03, r04, r08, t02, t03"]
   end
 
   subgraph TB3["TB3: Application & Auth Boundary (api)"]
-    C3["Assets: User sessions, admin endpoint,\ncredit reservation & job enqueue\nControls: argon2 + expiring sessions + lockout,\nper-user cap (3), RBAC (403), internal-only :8000\nEvidence: h03, h04, h12, step7_f18"]
+    C3["Assets: User sessions, admin endpoint,\ncredit reservation & job enqueue\nControls: argon2 + expiring sessions + uniform 401 lockout,\nidempotency 409 mismatch, per-user cap (3),\nRBAC (403), internal-only :8000\nEvidence: h03, h04, h12, t01, step7_f18"]
   end
 
   subgraph TB4["TB4: Data & Queue Boundary (db + redis)"]
@@ -77,7 +92,8 @@ flowchart TB
     C5["Assets: Metrics, alerts, Discord webhook\nControls: 16 rules, heartbeat-based workers_alive,\nno webhook URL logged, Grafana auth\nEvidence: h06, h11, h14, h22, 23, 24, 25_grafana"]
   end
 
-  TB1 -->|"Untrusted input"| TB2
+  TB0 -->|"Tunnel -> web:8081 (skips Anubis)"| TB2
+  TB1 -->|"PoW or direct dev"| TB2
   TB2 -->|"Validated proxy headers"| TB3
   TB3 -->|"Least-privilege SQL / AUTH"| TB4
   TB4 -.->|"Metrics & alerts"| TB5
@@ -88,9 +104,11 @@ flowchart TB
 
 | Entry Point | Exposure | Controls in Place | Gaps / Open Risks |
 | --- | --- | --- | --- |
+| Cloudflare Edge (`creditsafe.dpdns.org`) | Public HTTPS (when `cloudflared` running) | WAF `/api/` rate limit (`20` blocks verified), Managed Rules (`1` outside `POST /` blocked), Bot Fight Mode (enabled). **Skips Anubis** by design. | Bot Fight Mode effect untested; `cloudflared` stopped after testing. |
+| `cloudflared` (`10.251.0.10`) → `web:8081` | Internal Docker network (`cf_tunnel`) only | Locally managed tunnel; credentials outside repo (`../creditsafe-cloudflared`); `CF-Connecting-IP` trusted only from `10.251.0.10`; identical `api_limit`/`login_limit`/CSP/`404` rules. | `8081` serves HTTP inside Docker network (encrypted over QUIC inside tunnel). |
 | `anubis` (`127.0.0.1:18088`) | Localhost host port | SHA-256 PoW (`v1.25.0`), **no UA ALLOW bypass**, overwrites `X-Real-IP` from socket IP. | Cannot stop JS-capable headless browsers, credentialed abuse, or volumetric DDoS. HTTP only on `18088`. |
-| `web` (`127.0.0.1:18080`, `18443`) | Localhost host ports | Strict CSP, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, `limit_req 10r/s burst=20 nodelay` (`429`), `set_real_ip_from 10.250.0.10`. | No Cloudflare/WAF/CDN. Direct `18080`/`18443` bypass Anubis PoW; `18443` uses a self-signed cert. |
-| `api` (internal `:8000` only) | Internal Docker network only | `argon2` login + expiring sessions + lockout, SHA-256 bearer lookup, `pg_advisory_xact_lock`, per-user cap `3`, RBAC `user`/`admin`, `docs_url=None`. Direct port `18000` removed (`F-18`). | Unauthenticated `/metrics` inside internal Docker network. |
+| `web` (`127.0.0.1:18080`, `18443`) | Localhost host ports | Strict CSP, `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, `api_limit 10r/s burst=20`, `login_limit 1r/s burst=5`, `404` on `/certs/` & `/nginx.conf`, `set_real_ip_from 10.250.0.10`. | Direct `18080`/`18443` bypass Anubis PoW & Cloudflare (local dev only); `18443` uses a self-signed cert. |
+| `api` (internal `:8000` only) | Internal Docker network only | `argon2` login + expiring sessions + uniform `401` lockout, idempotency `409` on prompt mismatch, SHA-256 bearer lookup, `pg_advisory_xact_lock`, per-user cap `3`, RBAC `user`/`admin`, `docs_url=None`. Direct port `18000` removed (`F-18`). | Unauthenticated `/metrics` inside internal Docker network. |
 | `db` (`postgres:16-alpine`) | Internal Docker network only | Separate `api`/`worker` roles; RLS on `jobs` & `ledger`; `one_outcome` index; `SECURITY DEFINER` lookups (`REVOKE SELECT` on `users`, `auth_credentials`, `auth_sessions`). | Secrets from `.env` (no KMS/Vault rotation). |
 | `redis` (`redis:7-alpine`) | Internal Docker network only | No host port mapped; AOF enabled; `requirepass` (`REDIS_PASSWORD` from `.env`, `NOAUTH` verified). | No TLS inside internal Docker network. |
 | `prometheus` (`127.0.0.1:9090`) & `alertmanager` (`127.0.0.1:9093`) | Localhost host ports | Bound to `127.0.0.1` only. `16` alert rules active; Alertmanager forwards to `alert-logger` → Discord webhook. | No auth or TLS on localhost `:9090`/`:9093`. |
@@ -100,6 +118,6 @@ flowchart TB
 
 | Likelihood \ Impact | Low | Medium | High / Critical |
 | --- | --- | --- | --- |
-| **High** | Shared-NAT `429` throttling during bursts | API accept latency under burst (`p95 = 788.31ms` pooled vs `1.33s` unpooled; 1 uvicorn worker) | Manual deploy with `localhost` API base *(mitigated by `check_frontend.py` + CSP + canaries)* |
-| **Medium** | Self-signed TLS warning on `18443` | Queue backlog under spike *(mitigated by 20 workers + per-user cap of 3)* | Stale RQ workers hiding `NoWorkers` *(fixed in `H-14`: TTL `60s`, heartbeat `<=90s`)* |
+| **High** | Shared-NAT `429` throttling during bursts | API accept latency under burst (`3×` mean `~1.03s` pooled vs `~991ms` unpooled; 1 uvicorn worker) | Manual deploy with `localhost` API base *(mitigated by `check_frontend.py` + CSP + canaries)* |
+| **Medium** | Self-signed TLS warning on `18443` | Distributed-IP login lockout *(reduced for single IP by `login_limit 1r/s burst=5`)* | Stale RQ workers hiding `NoWorkers` *(fixed in `H-14`: TTL `60s`, heartbeat `<=90s`)* |
 | **Low** | Narrow `gitleaks` canary-key allowlist | Transitive Python / image CVEs *(mitigated by `pip-audit` + Trivy `HIGH,CRITICAL`)* | Cross-tenant leak / ledger tampering *(blocked by RLS + `SECURITY DEFINER` + `one_outcome`)* |

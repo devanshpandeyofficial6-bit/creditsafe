@@ -70,7 +70,7 @@
 ### `HighAuthFailureRate` (`401 > 5/s`, `for: 30s`) & `HighNotFoundRate` (`404 > 5/s`, `for: 30s`)
 - Inspect `docker compose logs --tail 100 web` for abusive client IPs or scraping patterns.
 - Confirm Nginx rate limiting (`10r/s`, `burst=20 nodelay`, HTTP `429`) is active: `docker compose exec -T web nginx -t`.
-- Reminder: there is **no Cloudflare/CDN** in front of this app; rate limits are enforced per-IP in Nginx only.
+- Reminder: Cloudflare WAF rate limiting protects `https://creditsafe.dpdns.org` when `cloudflared` (`--profile tunnel`) is running; local dev ports `18080`/`18443` rely on Nginx per-IP limits (`api_limit 10r/s burst=20`, `login_limit 1r/s burst=5`).
 
 ---
 
