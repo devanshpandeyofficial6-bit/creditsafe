@@ -4,8 +4,9 @@ title = "creditsafe gitleaks config"
 useDefault = true
 
 [allowlist]
-description = "Non-secret fixed idempotency key used by the synthetic Playwright canary"
+description = "Non-secret synthetic idempotency keys used by the Playwright and deep canaries"
 regexTarget = "secret"
 regexes = [
   '''^canary-fixed-key-0001$''',
+  '''^deep-canary-[0-9a-f-]{36}$''',
 ]
