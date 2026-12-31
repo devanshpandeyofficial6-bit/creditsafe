@@ -40,7 +40,7 @@ foreach ($m in @("001_harden_users.sql","002_user_roles.sql","003_auth_sessions.
 
 - **Web UI & API proxy (HTTP, localhost only):** http://127.0.0.1:18080 (`api` is internal-only; direct host port `18000` removed to close `F-18`)
 - **Web UI & API proxy (HTTPS, self-signed local cert):** https://127.0.0.1:18443 (`web/certs/` is gitignored)
-- **Anubis PoW Bot-Challenge Proxy (`v1.25.0`, localhost only):** http://127.0.0.1:18088 (exempts only `CreditSafe-Canary/1.0` UA)
+- **Anubis PoW Bot-Challenge Proxy (`v1.25.0`, localhost only):** http://127.0.0.1:18088 (no User-Agent bypass; canaries call internal `http://web:80` directly)
 - **Prometheus Alerts:** http://127.0.0.1:9090/alerts
 - **Alertmanager:** http://127.0.0.1:9093 (forwards to `alert-logger`, optional Discord webhook from `.env`)
 - **Grafana Dashboard:** http://127.0.0.1:3000 (`admin` / `GRAFANA_ADMIN_PASSWORD` from `.env`)

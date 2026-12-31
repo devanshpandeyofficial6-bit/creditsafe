@@ -76,7 +76,7 @@
 1. Ensure all release gates (Section 3) pass on the commit to deploy.
 2. Pull the commit and rebuild affected services: `docker compose up --build -d`.
 3. Confirm `docker compose ps` shows healthy services and `docker compose logs --tail 20 canary` prints `canary_ok`.
-4. Confirm `http://localhost:9090/alerts` shows all 8 rules `inactive`.
+4. Confirm `http://localhost:9090/alerts` shows all 14 rules `inactive`.
 
 ### Rollback Steps
 1. Identify the last known-good commit: `git log --oneline -n 10`.
@@ -93,7 +93,7 @@ All gates must pass before promoting a change to production (no manual Friday de
 1. `frontend-check`: `python scripts/check_frontend.py` exits `0` (no `localhost`/`127.0.0.1`, no unsafe DOM sinks, `apiBase` present).
 2. `secret-scan`: `gitleaks v8.21.2` (`--config /repo/.gitleaks.toml --log-opts="HEAD" --redact --exit-code 1`) exits `0`.
 3. `dependency-scan`: `pip-audit==2.7.3 --strict` exits `0` for `requirements.txt` and `canary/requirements.txt`.
-4. `image-scan`: Trivy (`v0.76.2`, `HIGH,CRITICAL`, `ignore-unfixed: true`) exits `0` on `api` and `canary` images. *(Remote GH Actions run currently **untested** — queued due to GitHub runner incident.)*
+4. `image-scan`: Trivy (`v0.76.2`, `HIGH,CRITICAL`, `ignore-unfixed: true`) exits `0` on `api` and `canary` images. *(Verified green on GH Actions `main` runs, e.g. `53039307797`.)*
 5. `db-security`: `python tests/test_db_security.py` exits `0` (5/5 RLS/RBAC invariants).
 6. `smoke`: `tests/smoke.py` exits `0` (5/5 functional + idempotency + refund checks).
 7. `canary`: `canary_ok` (`http=202`) logged and `CanaryFailing` `inactive`.
