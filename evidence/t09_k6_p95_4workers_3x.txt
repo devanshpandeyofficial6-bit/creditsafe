@@ -1,0 +1,32 @@
+﻿=== t09: K6 POST /api/generate p95 (3x, uvicorn_workers=4 + PROMETHEUS_MULTIPROC_DIR) ===
+Timestamp: 2027-01-01T05:24:22+05:30
+environment: host=Windows Docker Desktop, k6=grafana/k6:0.55.2, target=http://api:8000/api/generate, vus=50, iterations=1 each, workers=20, uvicorn_workers=4, pool_max_size=10, user_rl=10/10s
+OK: seeded 50 synthetic users (10 credits each); tokens saved to gitignored .loadtest_tokens.json
+
+--- 4-WORKERS run #1 ---
+
+     http_req_duration..............: avg=760.45ms min=139.38ms med=868.33ms max=1.1s    p(90)=1.04s   p(95)=1.08s  
+     http_req_failed................: 0.00% 0 out of 50
+     http_reqs......................: 50    44.577711/s
+     status_202.....................: 50    44.577711/s
+
+
+
+--- 4-WORKERS run #2 ---
+
+     http_req_duration..............: avg=355.62ms min=57.01ms  med=400.46ms max=472.07ms p(90)=445.25ms p(95)=460.48ms
+     http_req_failed................: 0.00% 0 out of 50
+     http_reqs......................: 50    102.616505/s
+     status_202.....................: 50    102.616505/s
+
+
+
+--- 4-WORKERS run #3 ---
+
+     http_req_duration..............: avg=285.9ms  min=94.53ms  med=294.8ms  max=400.43ms p(90)=384.43ms p(95)=385.3ms 
+     http_req_failed................: 0.00% 0 out of 50
+     http_reqs......................: 50    118.262649/s
+     status_202.....................: 50    118.262649/s
+
+
+CLEANUP: deleted .loadtest_tokens.json

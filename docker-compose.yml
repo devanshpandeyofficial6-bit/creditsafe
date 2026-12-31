@@ -27,13 +27,14 @@ services:
     healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 3s}
   api:
     <<: *app
-    command: uvicorn app.api:app --host 0.0.0.0 --port 8000
+    command: ["sh", "-c", "rm -rf /tmp/prom_multiproc && mkdir -p /tmp/prom_multiproc && exec uvicorn app.api:app --host 0.0.0.0 --port 8000 --workers 4"]
     environment:
       DATABASE_URL: postgresql://api:${APP_DB_PASSWORD}@db/creditsafe
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       DEMO_TOKEN_A: ${DEMO_TOKEN_A}
       DEMO_TOKEN_B: ${DEMO_TOKEN_B}
       ENABLE_DEMO_TOKENS: ${ENABLE_DEMO_TOKENS:-true}
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prom_multiproc
     depends_on: {db: {condition: service_healthy}, redis: {condition: service_healthy}}
   worker:
     <<: *app

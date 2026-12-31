@@ -22,7 +22,7 @@ def _get_pool() -> ConnectionPool:
                 _pool = ConnectionPool(
                     os.environ["DATABASE_URL"],
                     min_size=1,
-                    max_size=20,
+                    max_size=10,
                     open=True,
                 )
     return _pool

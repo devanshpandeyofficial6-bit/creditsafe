@@ -1,0 +1,34 @@
+﻿=== t08: 4 Uvicorn Workers + Multiprocess Prometheus + Per-User Generate Rate Limit ===
+Timestamp: 2027-01-01T05:23:43+05:30
+
+--- 1. Multiprocess /metrics monotonic aggregation across scrapes ---
+scrapes_401: [12.0, 12.0, 12.0, 12.0, 12.0]
+PASS multiprocess /metrics monotonic across 5 scrapes (>= 12 401s aggregated)
+
+--- 2. Redis per-user POST /api/generate rate limit (10/10s per user_id) ---
+statuses (14 rapid reqs, same user): [202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 429, 429, 429, 429]
+balance after burst (started 5, 1 job created): 4
+PASS per-user rate limit returned 4x HTTP 429 with zero extra charge
+CLEANUP: removed temp user id=735
+
+--- 3. tests/test_auth.py ---
+SETUP: created temp user id=736 username=auth_test_43be8c64 hash_prefix=$argon2id$
+PASS: wrong password returns 401
+PASS: correct password returns 200 with expiring session (role=user)
+PASS: session accesses /api/credits (200) and gets 403 on /api/admin/summary
+PASS: logout revokes session (401 after logout)
+PASS: expired session returns 401
+PASS: lockout returns uniform 401 'invalid credentials' ([401, 401, 401, 401, 401]) and blocks correct password (401)
+PASS: api role denied direct SELECT on auth_credentials and auth_sessions
+CLEANUP: removed temp user id=736
+
+--- 4. tests/test_idempotency_conflict.py ---
+PASS: initial request 202 replayed=False job_id=d320999b-4095-49ba-843f-d6441f80cdb3 balance=4
+PASS: same key + same prompt returns 202 replayed=True same job_id balance=4
+PASS: same key + different prompt returns 409 (idempotency key already used with a different prompt) balance=4
+CLEANUP: removed temp user id=737
+
+--- 5. Canary status ---
+canary-1  | {"ts": 1798761059.9937136, "event": "canary_ok", "duration_s": 1.749, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798761121.7664495, "event": "canary_ok", "duration_s": 1.778, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+canary-1  | {"ts": 1798761183.6450877, "event": "canary_ok", "duration_s": 1.885, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}

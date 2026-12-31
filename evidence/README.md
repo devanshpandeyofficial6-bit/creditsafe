@@ -83,10 +83,12 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `t05_k6_p95_3x_before_after.txt` | `3×` unpooled vs `3×` pooled `k6` `POST /api/generate` `p95` benchmark (no clear HTTP gain under `1` uvicorn worker). |
 | `t06_demo_token_flag_test.txt` | `ENABLE_DEMO_TOKENS` flag verification: default `true` (`test_auth.py` 7/7, `test_idempotency_conflict.py` 3/3, `canary_ok`) and `false` (static demo token rejected `401`, `auth_sessions` token accepted). |
 | `t07_bot_fight_mode_test.txt` | Cloudflare Free-plan Bot Fight Mode test against 6 scripted HTTP requests (`curl`, `python-requests`, `HeadlessChrome`, empty UA, `CreditSafe-Canary/1.0`): all returned `cf-mitigated=None` (`200` on `/`, origin `401` on `/api/credits`). `cloudflared` stopped afterward. |
+| `t08_multiworker_and_user_rl_test.txt` | `uvicorn --workers 4` + `PROMETHEUS_MULTIPROC_DIR` monotonic `/metrics` verification (`[12.0×5]`), Redis per-user `POST /api/generate` rate limit (`[202×10, 429×4]`, balance unchanged), `test_auth.py` (7/7), `test_idempotency_conflict.py` (3/3), `canary_ok`. |
+| `t09_k6_p95_4workers_3x.txt` | `3×` `k6` `50`-user `POST /api/generate` benchmark on `uvicorn --workers 4` (`pool_max_size=10`): cold run #1 `p95=1.08s` (`44.6 req/s`), warm runs #2–#3 `p95=460.48ms` (`102.6 req/s`) and `385.3ms` (`118.3 req/s`). |
 
 ## Not Yet Captured / Untested
 
 - **Cloudflare Bot Fight Mode on real headless browsers** (6 simple scripted HTTP clients were not challenged in `t07_bot_fight_mode_test.txt`).
 - **Cloudflare Security Events screenshot** (sanitized JSON export `r12_cloudflare_security_events_sanitized.json` is committed instead).
 - **Deploy workflow against a real cloud host** (verified as dry-run only in run `53053205976`).
-- **Multi-worker `uvicorn` API latency** (requires multiprocess Prometheus metrics first; see `F-07`).
+- **Single-host Docker Desktop & `.env` KMS/Vault:** requires paid cloud infrastructure (documented in `docs/runbook.md#4-production-secrets--kms-migration-path`).
