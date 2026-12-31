@@ -1,0 +1,32 @@
+=== ANUBIS BOT CHALLENGE TEST 2027-01-01T01:43:02.3300875+05:30 ===
+--- NORMAL UA (should be challenged with PoW) ---
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: text/html; charset=utf-8
+Set-Cookie: techaro.lol-anubis-auth=; Path=/; Expires=Thu, 31 Dec 2026 20:12:02 GMT; Max-Age=0; Secure; SameSite=None
+Set-Cookie: techaro.lol-anubis-cookie-verification=01a2cdbc-0a79-7cc7-affc-9dd224b309f4; Path=/; Expires=Thu, 31 Dec 2026 20:43:02 GMT; Secure; SameSite=None
+Date: Thu, 31 Dec 2026 20:13:02 GMT
+Transfer-Encoding: chunked
+
+<!doctype html><html lang="en"><head><title>Making sure you&#39;re not a bot!</title><link rel="stylesheet" href="/.within.website/x/xess/xess.min.css?cachebuster=v1.25.0"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex,nofollow"><style>
+        body,
+        html {
+            height: 100%;
+has_anubis_challenge=True
+has_creditsafe_app=False
+--- CANARY UA (narrowly exempted) ---
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Cache-Control: no-cache
+Content-Length: 2915
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'
+Content-Type: text/html
+Date: Thu, 31 Dec 2026 20:13:02 GMT
+Etag: "6b361040-b63"
+Last-Modified: Thu, 31 Dec 2026 08:20:16 GMT
+Referrer-Policy: no-referrer
+Server: nginx
+X-Content-Type-Options: nosniff
+has_creditsafe_app=True
+--- CANARY API CHECK (401 without token) ---
+api_credits_http=401
