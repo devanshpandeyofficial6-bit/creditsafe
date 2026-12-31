@@ -1,0 +1,68 @@
+=== QUEUE BACKLOG & HIGH JOB FAILURE RATE TEST 2027-01-01T03:21:56.8181291+05:30 ===
+--- 1. TRIGGER QueueBacklog (90 synthetic jobs across 30 users, 20 workers running) ---
+OK: seeded 50 synthetic users (10 credits each); tokens saved to gitignored .loadtest_tokens.json
+submitted= 90 http_202= 90
+qbl+10.1s queue_length=0 QueueBacklog=
+qbl+20.2s queue_length=70 QueueBacklog=
+qbl+30.2s queue_length=70 QueueBacklog=
+qbl+40.2s queue_length=70 QueueBacklog=pending
+qbl+50.2s queue_length=66 QueueBacklog=pending
+qbl+60.3s queue_length=64 QueueBacklog=pending
+qbl+70.3s queue_length=64 QueueBacklog=pending
+qbl+80.3s queue_length=57 QueueBacklog=pending
+qbl+90.3s queue_length=49 QueueBacklog=pending
+qbl+100.4s queue_length=49 QueueBacklog=pending
+qbl+110.4s queue_length=47 QueueBacklog=pending
+qbl+120.4s queue_length=43 QueueBacklog=pending
+qbl+130.4s queue_length=43 QueueBacklog=pending
+qbl+140.4s queue_length=36 QueueBacklog=pending
+qbl+150.4s queue_length=33 QueueBacklog=pending
+qbl+160.5s queue_length=33 QueueBacklog=firing
+QueueBacklog_fired=True
+--- WAIT FOR QueueBacklog TO RESOLVE ---
+QueueBacklog_resolved_at_queue=15
+--- 2. TRIGGER HighJobFailureRate (30 'fail' jobs across 10 users; 20 workers running) ---
+OK: seeded 50 synthetic users (10 credits each); tokens saved to gitignored .loadtest_tokens.json
+fail_jobs_submitted= 30 http_202= 30
+hjfr+10s pct=1.49% HighJobFailureRate=
+hjfr+20.1s pct=1.47% HighJobFailureRate=
+hjfr+30.1s pct=1.47% HighJobFailureRate=
+hjfr+40.2s pct=1.35% HighJobFailureRate=
+hjfr+50.3s pct=1.25% HighJobFailureRate=
+hjfr+60.3s pct=1.25% HighJobFailureRate=
+hjfr+70.3s pct=1.2% HighJobFailureRate=
+hjfr+80.3s pct=1.15% HighJobFailureRate=
+hjfr+90.4s pct=1.15% HighJobFailureRate=
+hjfr+100.4s pct=1.1% HighJobFailureRate=
+hjfr+110.4s pct=1.1% HighJobFailureRate=
+hjfr+120.5s pct=1.1% HighJobFailureRate=
+hjfr+130.5s pct=0% HighJobFailureRate=
+hjfr+140.5s pct=0% HighJobFailureRate=
+hjfr+150.5s pct=0% HighJobFailureRate=
+hjfr+160.5s pct=0% HighJobFailureRate=
+hjfr+170.6s pct=0% HighJobFailureRate=
+hjfr+180.6s pct=0% HighJobFailureRate=
+hjfr+190.6s pct=0% HighJobFailureRate=
+hjfr+200.7s pct=0% HighJobFailureRate=
+hjfr+210.7s pct=0% HighJobFailureRate=
+hjfr+220.7s pct=0% HighJobFailureRate=
+hjfr+230.7s pct=0% HighJobFailureRate=
+hjfr+240.8s pct=0% HighJobFailureRate=
+hjfr+250.8s pct=0% HighJobFailureRate=
+hjfr+260.8s pct=1.1% HighJobFailureRate=
+hjfr+270.9s pct=1.1% HighJobFailureRate=
+hjfr+280.9s pct=4.26% HighJobFailureRate=
+hjfr+290.9s pct=6.25% HighJobFailureRate=
+hjfr+300.9s pct=6.25% HighJobFailureRate=
+hjfr+311s pct=13.46% HighJobFailureRate=
+hjfr+321s pct=17.43% HighJobFailureRate=
+hjfr+331s pct=17.43% HighJobFailureRate=
+hjfr+341s pct=20.35% HighJobFailureRate=
+hjfr+351s pct=22.41% HighJobFailureRate=pending
+hjfr+361.1s pct=22.41% HighJobFailureRate=pending
+hjfr+371.1s pct=25% HighJobFailureRate=pending
+hjfr+381.1s pct=25% HighJobFailureRate=pending
+hjfr+391.1s pct=25% HighJobFailureRate=pending
+hjfr+401.1s pct=25% HighJobFailureRate=pending
+hjfr+411.1s pct=25% HighJobFailureRate=firing
+HighJobFailureRate_fired=True

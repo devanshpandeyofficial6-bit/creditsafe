@@ -31,6 +31,10 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 19 | `19_ci_run_52855217894_latest_canary_trivy_fail.png` | GitHub Actions run `52855217894` (`main` `177b61d`): `frontend-check` PASS, `secret-scan` PASS, `dependency-scan` PASS (all 7 `starlette` CVEs cleared), `image-scan` FAIL (`creditsafe-api:ci` PASS; `creditsafe-canary:ci` FAIL on `v1.49.1-noble` OS/`virtualenv` CVEs). | **Before Trivy fix** |
 | 20 | `20_ci_run_52917833811_all_green.png` | GitHub Actions run `52917833811` (`main` `29e05bb`): **`frontend-check` PASS (4s), `secret-scan` PASS (10s), `dependency-scan` PASS (24s), `image-scan` PASS (1m 57s)** — both `creditsafe-api:ci` and `creditsafe-canary:ci` passed Trivy `v0.76.2` (`HIGH,CRITICAL`) with zero suppressions. | **PASS (ALL GREEN)** |
 | 21 | `21_web_ui_restyled.png` | Restyled `web/` UI (`http://127.0.0.1:18080`, **no token entered**): white background, near-black text, lime accent `#c7f36b`, original `web/flow.svg`, `"Generate a video"` and `"Where did my credit go?"` cards, zero console errors. | **PASS** |
+| 22 | `22_browser_audit_anubis_challenge.png` | Unauthenticated browser audit retry on `http://127.0.0.1:18088/`: Anubis `v1.25.0` proof-of-work challenge page (`Difficulty: 4`). | **PASS** |
+| 23 | `23_queue_backlog_firing.png` | Prometheus `/alerts` with `QueueBacklog` (`queue_length > 20`, `for: 2m`) expanded in **FIRING** (red) state (`Value: 36`, `Inactive (15)`, `Pending (0)`, `Firing (1)`). | **PASS (FIRING + Discord 204)** |
+| 24 | `24_high_job_failure_rate_firing.png` | Prometheus `/alerts` with `HighJobFailureRate` (`> 15%` over `15m`, `for: 1m`) expanded in **FIRING** (red) state (`Value: 25`, `QueueBacklog` back to `0 active`). | **PASS (FIRING + Discord 204)** |
+| 25 | `25_grafana_dashboard_all_panels.png` | Live Grafana `11.3.1` dashboard **CreditSafe Studio Overview** (`Last 1 hour`, all 7 panels including `Job Failure Rate (% of finished, 1h)` with real backlog and failure spikes, no passwords/tokens visible). | **PASS (all 7 panels)** |
 
 ## Command Outputs
 
@@ -62,6 +66,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `step5_request_id_trace.txt` | Logging-only `request_id` correlation proof: `tests/smoke.py` exit `0` (5/5 `PASS`) + matched API (`job_created` + `request` sharing `request_id=006bc7ab-...` and `job_id=97fd812a-...`) and worker log lines (`attempt 1 → retry → attempt 2 → retry → attempt 3 → job_failed`). |
 | `step6_canary_v166_localhost_break_test.txt` | Upgraded Playwright `v1.66.0` canary `localhost` break test: `check_frontend.py` failed (`exit=1`), `CanaryFailing` went `pending` at `+17.1s` and **`FIRING` at `+77.4s`**, restored `"/api"`, `check_frontend.py` passed (`exit=0`), resolved cleanly (`canary_ok`). |
 | `step7_f18_close_port_18000.txt` | `F-18` fix before/after proof: `127.0.0.1:18000/metrics` went from HTTP **`200`** → **`curl (7) Failed to connect`**, `127.0.0.1:18080` works (`200` `/` and `401` `/api/credits`), all 3 Prometheus targets `up`, `canary_ok`, and `tests/smoke.py` 5/5 `PASS` (`exit=0`). |
+| `r09_alerts_backlog_and_failure_test.txt` | Live trigger log for `QueueBacklog` (`90` normal jobs → `queue_length=70 → 33` → `firing` at `+160.5s`, then resolved) and `HighJobFailureRate` (`30` `fail` jobs → `25%` → `firing` at `+411.1s`). |
 
 ## Not Yet Captured / Untested
 

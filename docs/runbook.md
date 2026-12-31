@@ -57,6 +57,16 @@
 - If `DISCORD_WEBHOOK_URL` is unset in `.env`, alerts are logged to stdout only and **no person is notified**.
 - Never commit or log `DISCORD_WEBHOOK_URL`.
 
+### `QueueBacklog` (`queue_length > 20`, `for: 2m`)
+- Check `docker compose ps worker` (expected `20` running replicas) and `docker compose logs --tail 50 worker`.
+- Inspect queued vs running jobs: `docker compose exec -T db psql -U owner -d creditsafe -c "SELECT status, count(*) FROM jobs GROUP BY status;"`.
+- If a single user is flooding, note the per-user cap is `3` active jobs; if legitimate traffic increased, scale workers.
+
+### `HighJobFailureRate` (`> 15%` of finished jobs over `15m`, `for: 1m`)
+- Check `docker compose logs --tail 100 worker | Select-String "job_failed|job_retry"`.
+- Confirm whether failures are synthetic (`prompt` starting with `fail`) or a real upstream/DB issue.
+- Alert resolves automatically once the 15-minute failure percentage drops below `15%`.
+
 ### `HighAuthFailureRate` (`401 > 5/s`, `for: 30s`) & `HighNotFoundRate` (`404 > 5/s`, `for: 30s`)
 - Inspect `docker compose logs --tail 100 web` for abusive client IPs or scraping patterns.
 - Confirm Nginx rate limiting (`10r/s`, `burst=20 nodelay`, HTTP `429`) is active: `docker compose exec -T web nginx -t`.
@@ -76,7 +86,7 @@
 1. Ensure all release gates (Section 3) pass on the commit to deploy.
 2. Pull the commit and rebuild affected services: `docker compose up --build -d`.
 3. Confirm `docker compose ps` shows healthy services and `docker compose logs --tail 20 canary` prints `canary_ok`.
-4. Confirm `http://localhost:9090/alerts` shows all 14 rules `inactive`.
+4. Confirm `http://localhost:9090/alerts` shows all 16 rules `inactive`.
 
 ### Rollback Steps
 1. Identify the last known-good commit: `git log --oneline -n 10`.

@@ -88,5 +88,4 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 - **Redis AUTH password:** enabled (`REDIS_PASSWORD` required in `.env`; unauthenticated `PING` returns `NOAUTH Authentication required.`). Still no KMS/Vault secret rotation.
 - **Alert notification:** Alertmanager (`:9093`) forwards to `alert-logger`, which optionally forwards to `DISCORD_WEBHOOK_URL` from `.env` (never logged). When unset, **no person is notified**.
 - **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` (dry-run only). **Unverified** until the environment and Required reviewers are configured and a real run is approved.
-- **No queue-backlog or job-failure-rate alert:** Grafana displays `Queue Length` and `Job Failure Rate (% of finished, 1h)` (`monitoring/grafana/provisioning/dashboards/creditsafe.json`), but `monitoring/alerts.yml` (14 rules) has **no** alert rule for queue backlog depth or job failure percentage.
 - **Public repository note:** fictional proprietary worker prompt template in `app/worker.py` is a placeholder only; real proprietary prompts must never be committed to a public repo.

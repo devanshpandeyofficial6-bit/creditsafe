@@ -43,3 +43,9 @@ groups:
   - alert: AdminEndpointUsed
     expr: 'increase(admin_access_total{outcome="allowed"}[5m]) > 0'
     for: 0m
+  - alert: QueueBacklog
+    expr: 'queue_length > 20'
+    for: 2m
+  - alert: HighJobFailureRate
+    expr: '(100 * (sum(increase(jobs{status="failed"}[15m])) / (sum(increase(jobs{status="failed"}[15m])) + sum(increase(jobs{status="succeeded"}[15m])) > 0))) > 15'
+    for: 1m
