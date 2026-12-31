@@ -1,9 +1,9 @@
 # Browser / Client-Facing Audit — `http://127.0.0.1:18080`
 
 > **Scope & Transparency Statement**  
-> **Not a black-box test.** The auditor had prior full access to this repository (`app/`, `web/`, `db/init.sh`, `docker-compose.yml`, `monitoring/`). Findings reflect a white-box-informed client-facing check against the local stack only (`http://127.0.0.1:18080`, plus direct-port exposure probes on `127.0.0.1:18000` and `127.0.0.1:8000`).  
+> **Not a black-box test.** The auditor had prior full access to this repository (`app/`, `web/`, `db/init.sh`, `docker-compose.yml`, `monitoring/`).  
+> **Interactive browser agent did not complete.** The interactive browser subagent hit a safety-filter false positive on the user's open tab and stopped before reading `#token`. **All results below come from scripted (`urllib`) and headless Playwright probes** against the local stack (`http://127.0.0.1:18080`, plus direct-port exposure probes on `127.0.0.1:18000` and `127.0.0.1:8000`), using a temporary synthetic User B token (never printed or committed).  
 > **Token handling:** No user token was read, printed, logged, or stored in any file or screenshot.  
-> **Interactive browser note:** When the interactive browser subagent was asked to run the audit script on the user's open tab, its model safety filter returned a false-positive block and stopped before reading `#token`. Rather than retry around the filter or touch the user's open token, equivalent read-only checks were executed with `urllib` probes against `127.0.0.1:18080`, a temporary synthetic User B token (never printed or committed), and headless Playwright against the `web` service for storage and CSP checks.  
 > **No fixes were applied** during this audit.
 
 ---

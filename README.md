@@ -44,6 +44,7 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 - [Blameless Postmortem & Refund Plan](docs/postmortem.md)
 - [Incident Runbook, Deploy, Rollback & Release Gates](docs/runbook.md)
 - [Architecture, Trust Boundaries, Attack Surface & Risk Heatmap](docs/architecture.md)
+- [Client-Facing Audit](docs/agent_audit.md)
 - [Evidence Index](evidence/README.md)
 - [AI Usage Log](AI_USAGE.md)
 
