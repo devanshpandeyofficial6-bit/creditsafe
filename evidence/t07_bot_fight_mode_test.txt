@@ -1,0 +1,38 @@
+﻿=== t07: Cloudflare Bot Fight Mode Test ===
+Timestamp: 2027-01-01T05:14:46+05:30
+Target: https://creditsafe.dpdns.org/ (and /api/credits)
+Note: Free plan Bot Fight Mode does not always challenge simple scripted HTTP requests; results below are verbatim.
+docker :  Container creditsafe-db-1 Running 
+At line:7 char:1
++ docker compose --profile tunnel up -d cloudflared 2>&1 | Out-File -Fi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container creditsafe-db-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container creditsafe-redis-1 Running 
+ Container creditsafe-api-1 Running 
+ Container creditsafe-web-1 Running 
+ Container creditsafe-redis-1 Waiting 
+ Container creditsafe-db-1 Waiting 
+ Container creditsafe-db-1 Healthy 
+ Container creditsafe-redis-1 Healthy 
+ Container creditsafe-web-1 Waiting 
+ Container creditsafe-web-1 Healthy 
+ Container creditsafe-cloudflared-1 Starting 
+ Container creditsafe-cloudflared-1 Started 
+root_curl_ua: HTTP 200 | server=cloudflare | cf-ray=a72d27c26b4422a8-DEL | cf-mitigated=None | snippet=<!doctype html> <html lang="en">   <head>     <meta charset="utf-8" />     <meta name="viewport" content="width=device-w
+root_python_ua: HTTP 200 | server=cloudflare | cf-ray=a72d27ccaa83d220-DEL | cf-mitigated=None | snippet=<!doctype html> <html lang="en">   <head>     <meta charset="utf-8" />     <meta name="viewport" content="width=device-w
+root_headless_ua: HTTP 200 | server=cloudflare | cf-ray=a72d27d72dabc652-DEL | cf-mitigated=None | snippet=<!doctype html> <html lang="en">   <head>     <meta charset="utf-8" />     <meta name="viewport" content="width=device-w
+root_empty_ua: HTTP 200 | server=cloudflare | cf-ray=a72d27e2d9b80d9e-DEL | cf-mitigated=None | snippet=<!doctype html> <html lang="en">   <head>     <meta charset="utf-8" />     <meta name="viewport" content="width=device-w
+api_python_ua: HTTP 401 | server=cloudflare | cf-ray=a72d27ee28b977d3-DEL | cf-mitigated=None | snippet={"detail":"unauthorized"}
+api_canary_ua: HTTP 401 | server=cloudflare | cf-ray=a72d27f9a9f22b0d-DEL | cf-mitigated=None | snippet={"detail":"unauthorized"}
+
+--- Stopping cloudflared ---
+docker :  Container creditsafe-cloudflared-1 Stopping 
+At line:38 char:1
++ docker compose --profile tunnel stop cloudflared 2>&1 | Out-File -Fil ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container cred...red-1 Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container creditsafe-cloudflared-1 Stopped 

@@ -107,3 +107,21 @@ All gates must pass before promoting a change to production (no manual Friday de
 5. `db-security`: `python tests/test_db_security.py` exits `0` (5/5 RLS/RBAC invariants).
 6. `smoke`: `tests/smoke.py` exits `0` (5/5 functional + idempotency + refund checks).
 7. `canary`: `canary_ok` (`http=202`) logged and `CanaryFailing` `inactive`.
+
+---
+
+## 4. Production Secrets & KMS Migration Path
+
+This local assignment stack stores runtime credentials in a gitignored `.env` file (`gitleaks` blocks commits). That is acceptable for a single developer laptop, **not** for production. A local HashiCorp Vault container with a plaintext unseal token was intentionally avoided because it would add complexity without solving "secret zero."
+
+When moving to production:
+1. **Replace `.env` with a managed secret store:**
+   - **Docker Swarm / single-node hardening:** Docker Secrets mounted at `/run/secrets/*` (read-only tmpfs, not visible in `docker inspect` env).
+   - **Kubernetes / multi-host:** HashiCorp Vault (auto-unseal via cloud KMS + Vault Agent Injector) or AWS Secrets Manager / GCP Secret Manager with short-lived IAM workload identity (no static bootstrap keys).
+2. **Disable static demo tokens:** Set `ENABLE_DEMO_TOKENS=false` in production so only `auth_sessions` issued by `/api/auth/login` (`argon2id`) are accepted.
+3. **Rotation cadence:**
+   - Database role passwords (`APP_DB_PASSWORD`, `WORKER_DB_PASSWORD`) and `REDIS_PASSWORD`: rotate every 90 days (or immediately on suspected exposure).
+   - `DISCORD_WEBHOOK_URL` and `GRAFANA_ADMIN_PASSWORD`: rotate every 90–180 days.
+   - `cloudflared` tunnel credentials JSON: rotate annually or when regenerating the tunnel.
+4. **TLS certificates:** Replace the self-signed local certificate with Let's Encrypt / ACME or terminate TLS at the managed edge (Cloudflare/ALB).
+5. **Auditability:** Enable secret-access audit logs in the KMS/secret store and alert on unexpected reads or failed rotations.

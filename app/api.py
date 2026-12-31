@@ -1,4 +1,4 @@
-import hashlib, secrets, time, uuid
+import hashlib, os, secrets, time, uuid
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, InvalidHashError
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -11,6 +11,7 @@ MAX_ACTIVE_JOBS_PER_USER = 3
 SESSION_TTL_SECONDS = 3600
 MAX_LOGIN_FAILURES = 5
 LOGIN_LOCKOUT_SECONDS = 300
+ENABLE_DEMO_TOKENS = os.environ.get("ENABLE_DEMO_TOKENS", "true").lower() in ("1", "true", "yes")
 _PH = PasswordHasher()
 _DUMMY_HASH = _PH.hash("dummy-timing-equalizer-not-a-real-password")
 REQS = Counter("http_requests_total", "requests", ["status"])
@@ -39,8 +40,10 @@ def user_with_role(cur, auth):
     if not token:
         raise HTTPException(401, "unauthorized")
     token_hash = hashlib.sha256(token.encode()).hexdigest()
-    cur.execute("SELECT id, role FROM lookup_user(%s)", (token_hash,))
-    row = cur.fetchone()
+    row = None
+    if ENABLE_DEMO_TOKENS:
+        cur.execute("SELECT id, role FROM lookup_user(%s)", (token_hash,))
+        row = cur.fetchone()
     if not row or row[0] is None:
         cur.execute("SELECT user_id, role FROM lookup_auth_session(%s)", (token_hash,))
         row = cur.fetchone()
