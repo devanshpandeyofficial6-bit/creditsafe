@@ -49,7 +49,7 @@ def run_once(token: str) -> tuple[bool, str]:
             deadline = time.time() + 15
             while time.time() < deadline:
                 http_status = (page.text_content("#http-status") or "").strip()
-                if http_status and http_status not in ("—", "…"):
+                if http_status and http_status not in ("—", "…", "-", "..."):
                     break
                 time.sleep(0.25)
             job_id = (page.text_content("#job-id") or "").strip()

@@ -76,6 +76,19 @@ def credits(authorization: str = Header("")):
         cur.execute("SELECT coalesce(sum(amount),0) FROM ledger")
         return {"balance": cur.fetchone()[0]}
 
+@app.get("/api/ledger")
+def ledger(authorization: str = Header("")):
+    with db() as c, c.cursor() as cur:
+        user(cur, authorization)
+        cur.execute(
+            "SELECT id, job_id::text, kind, amount FROM ledger ORDER BY id DESC LIMIT 100"
+        )
+        rows = [
+            {"id": r[0], "job_id": r[1], "kind": r[2], "amount": r[3]}
+            for r in cur.fetchall()
+        ]
+        return {"rows": rows}
+
 @app.get("/metrics")
 def metrics():
     return Response(generate_latest(), media_type="text/plain")

@@ -30,6 +30,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 18 | `18_ci_run_52844703725_fake_secret_blocked.png` | GitHub Actions run `52844703725` (`test/fake-secret-blocked` `b16cbc2`): `frontend-check` PASS, **`secret-scan` FAIL** (`leaks found: 1`, exit `1`, expected), `dependency-scan` FAIL, `image-scan` FAIL. PR `#1` closed & branch deleted afterward. | **PASS (secret blocked)** |
 | 19 | `19_ci_run_52855217894_latest_canary_trivy_fail.png` | GitHub Actions run `52855217894` (`main` `177b61d`): `frontend-check` PASS, `secret-scan` PASS, `dependency-scan` PASS (all 7 `starlette` CVEs cleared), `image-scan` FAIL (`creditsafe-api:ci` PASS; `creditsafe-canary:ci` FAIL on `v1.49.1-noble` OS/`virtualenv` CVEs). | **Before Trivy fix** |
 | 20 | `20_ci_run_52917833811_all_green.png` | GitHub Actions run `52917833811` (`main` `29e05bb`): **`frontend-check` PASS (4s), `secret-scan` PASS (10s), `dependency-scan` PASS (24s), `image-scan` PASS (1m 57s)** — both `creditsafe-api:ci` and `creditsafe-canary:ci` passed Trivy `v0.76.2` (`HIGH,CRITICAL`) with zero suppressions. | **PASS (ALL GREEN)** |
+| 21 | `21_web_ui_restyled.png` | Restyled `web/` UI (`http://127.0.0.1:18080`, **no token entered**): white background, near-black text, lime accent `#c7f36b`, original `web/flow.svg`, `"Generate a video"` and `"Where did my credit go?"` cards, zero console errors. | **PASS** |
 
 ## Command Outputs
 

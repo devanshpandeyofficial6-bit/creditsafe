@@ -3,59 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CreditSafe Studio</title>
+    <title>CreditSafe</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="container">
-      <header>
-        <h1>CreditSafe Studio</h1>
-        <p class="subtitle">Local credit-backed job submission UI (proxied via Nginx).</p>
-      </header>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <span class="app-name">CreditSafe</span>
+        <div class="balance-pill">
+          <span class="balance-label">Balance</span>
+          <strong id="balance-value">-</strong>
+        </div>
+      </div>
+    </header>
 
-      <section class="card" aria-labelledby="auth-heading">
-        <h2 id="auth-heading">Credentials</h2>
-        <label for="token">Demo Bearer Token</label>
-        <input id="token" type="password" autocomplete="off" placeholder="Enter demo token" />
-      </section>
+    <main class="container">
+      <figure class="flow-wrap">
+        <img
+          src="flow.svg"
+          alt="Credit flow: one coin goes to held, then splits to spent when a video is made or returned if the job fails."
+          class="flow-img"
+        />
+      </figure>
 
       <section class="card" aria-labelledby="generate-heading">
-        <h2 id="generate-heading">Generate Job</h2>
+        <h2 id="generate-heading"><span class="highlight">Generate a video</span></h2>
         <form id="generate-form">
+          <label for="token">Token</label>
+          <input id="token" type="password" autocomplete="off" placeholder="Enter your bearer token" />
+
           <label for="prompt">Prompt</label>
-          <input id="prompt" type="text" maxlength="500" placeholder="ad" required />
+          <input id="prompt" type="text" maxlength="500" placeholder="Describe your video" required />
 
           <label for="idem-key">Idempotency-Key (optional)</label>
           <input id="idem-key" type="text" maxlength="80" placeholder="Auto-generated if blank" />
 
           <div class="actions">
             <button id="generate-btn" type="submit">Generate</button>
-            <button id="balance-btn" type="button" class="secondary">Check Balance</button>
+            <button id="balance-btn" type="button" class="secondary">Refresh Balance</button>
           </div>
         </form>
-      </section>
 
-      <section class="card" aria-labelledby="status-heading">
-        <h2 id="status-heading">Result</h2>
-        <dl class="metrics">
-          <div>
-            <dt>Balance</dt>
-            <dd id="balance-value">—</dd>
-          </div>
+        <dl class="status-grid">
           <div>
             <dt>HTTP Status</dt>
-            <dd id="http-status">—</dd>
+            <dd id="http-status">-</dd>
           </div>
           <div>
             <dt>Job ID</dt>
-            <dd id="job-id">—</dd>
+            <dd id="job-id">-</dd>
           </div>
           <div>
             <dt>Replayed</dt>
-            <dd id="replayed-value">—</dd>
+            <dd id="replayed-value">-</dd>
           </div>
         </dl>
         <pre id="status-message" role="status" aria-live="polite">Ready.</pre>
+      </section>
+
+      <section class="card" aria-labelledby="history-heading">
+        <h2 id="history-heading"><span class="highlight">Where did my credit go?</span></h2>
+        <p class="card-note">Shows only your own credit activity from the ledger.</p>
+        <ul id="ledger-list" class="ledger-list">
+          <li class="ledger-empty">Enter a token and click Refresh Balance or Generate to view history.</li>
+        </ul>
       </section>
     </main>
 
