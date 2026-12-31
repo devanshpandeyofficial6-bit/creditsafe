@@ -104,3 +104,9 @@ python scripts/scrape_test.py                    # self-targeted unauthenticated
 - **Alert notification:** Alertmanager (`:9093`) forwards to `alert-logger`, which optionally forwards to `DISCORD_WEBHOOK_URL` from `.env` (never logged). When unset, **no person is notified**.
 - **Deployment approval workflow:** `.github/workflows/deploy.yml` uses GitHub Environment `production` and was verified via an approved run (`53053205976`, `evidence/t04_deploy_approval_dryrun.txt`), labelled **dry-run only** (no cloud host attached).
 - **Public repository note:** fictional proprietary worker prompt template in `app/worker.py` is a placeholder only; real proprietary prompts must never be committed to a public repo.
+- **Additional known limitations:**
+  - **Demo tokens:** static `DEMO_TOKEN_A`/`DEMO_TOKEN_B` remain enabled for backwards compatibility with the demo UI and smoke tests (alongside `argon2` login + expiring sessions).
+  - **Single host:** all services run on one local Docker Desktop host (no multi-AZ failover or managed DB/Redis).
+  - **`.env` secrets:** secrets are stored in a local gitignored `.env` file with no KMS/Vault or automated rotation.
+  - **Slow or distributed abuse:** per-IP rate limits (`Nginx` and `Cloudflare` free tier) do not fully stop slow-rate or distributed multi-IP scraping/lockout attempts.
+  - **Unknown deduction mechanism (fictional incident):** the postmortem brief does not establish how credits were deducted when requests targeted `http://localhost:8000/api`; orphaned deductions (`job_id IS NULL`) require separate reconciliation (`docs/postmortem.md`).
