@@ -30,3 +30,18 @@
 2. **No WAF, CDN, or bot challenge** — only per-IP Nginx rate limiting (`10r/s`, `burst=20 nodelay`) protects `127.0.0.1:18080`.
 3. **Demo bearer tokens** — static tokens have no expiry, refresh, MFA, or self-service revocation.
 4. **No interactive user-token verification in this run** — the audit verified cross-tenant isolation using a temporary synthetic User B token rather than the user's open tab token because of the browser subagent safety-filter stop.
+
+---
+
+## Hardening Branch Retry Audit (Unauthenticated Browser Subagent)
+
+On the `hardening` branch, the interactive browser subagent was retried read-only with no credentials or user tokens against `http://127.0.0.1:18080/` and `http://127.0.0.1:18088/`. It completed without any safety-filter block:
+
+- **`http://127.0.0.1:18080/`** (`200 OK`): Renders `CreditSafe`, tagline `Safe for your credits.` / `No video, no charge. Your credits are spent only on success.`, balance placeholder `Balance: enter token`, `flow.svg?v=2` (`688x182.11px`), `Generate a video` card, and `Where did my credit go?` card. All 5 static assets returned `200`, zero console errors, zero broken images.
+- **Unauthenticated API checks on `http://127.0.0.1:18080`:**
+  - `/api/credits` → `401 Unauthorized` (`{"detail":"unauthorized"}`)
+  - `/api/ledger` → `401 Unauthorized` (`{"detail":"unauthorized"}`)
+  - `/api/admin/summary` → `401 Unauthorized` (`{"detail":"unauthorized"}`)
+  - `/docs` → `200 OK` (Nginx SPA fallback serving `index.html`, no OpenAPI docs exposed)
+- **`http://127.0.0.1:18088/`** (`200 OK`): Serves the **Anubis `v1.25.0`** proof-of-work challenge page (`"Making sure you're not a bot!"`, `Difficulty: 4`).
+- **Screenshot:** `evidence/22_browser_audit_anubis_challenge.png` (host-verified).
