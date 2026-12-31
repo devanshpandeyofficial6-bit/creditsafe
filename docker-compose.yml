@@ -97,6 +97,19 @@ services:
     depends_on:
       web:
         condition: service_healthy
+  deep-canary:
+    build: ./canary
+    restart: unless-stopped
+    command: ["python", "deep_canary.py"]
+    environment:
+      DEEP_CANARY_URL: http://web:80
+      DEEP_CANARY_INTERVAL_SECONDS: "600"
+      DEEP_CANARY_POLL_TIMEOUT_SECONDS: "180"
+      DEEP_CANARY_METRICS_PORT: "9201"
+      DEEP_CANARY_TOKEN: ${DEEP_CANARY_TOKEN:-}
+    depends_on:
+      web:
+        condition: service_healthy
 volumes:
   pg:
   grafana:

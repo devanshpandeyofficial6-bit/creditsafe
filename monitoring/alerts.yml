@@ -25,6 +25,12 @@ groups:
   - alert: CanaryDown
     expr: 'up{job="canary"} == 0'
     for: 1m
+  - alert: DeepCanaryFailing
+    expr: 'deep_canary_configured == 1 and deep_canary_last_success == 0'
+    for: 1m
+  - alert: DeepCanaryDown
+    expr: 'up{job="deep-canary"} == 0'
+    for: 1m
   - alert: HighAuthFailureRate
     expr: 'sum(rate(http_requests_total{status="401"}[1m])) > 5'
     for: 30s
