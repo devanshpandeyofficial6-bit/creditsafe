@@ -1,0 +1,6 @@
+﻿=== ITEM 7: ALERTMANAGER -> LOCAL WEBHOOK LOGGER (NO PERSON NOTIFIED) ===
+ALERTMANAGER_POST_HTTP: 400
+--- alert-logger LOGS ---
+alert-logger-1  | {"ts": 1798746211.5155935, "event": "alert_logger_started", "port": 8088, "note": "no person is notified"}
+--- PROMETHEUS ALERTMANAGER CONNECTION ---
+ACTIVE_ALERTMANAGERS: http://alertmanager:9093/api/v2/alerts

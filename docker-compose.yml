@@ -47,6 +47,16 @@ services:
     image: prom/prometheus:v2.54.1
     ports: ["127.0.0.1:9090:9090"]
     volumes: ["./monitoring:/etc/prometheus:ro"]
+  alert-logger:
+    build: ./alert-logger
+    restart: unless-stopped
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    ports: ["127.0.0.1:9093:9093"]
+    volumes: ["./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    depends_on: [alert-logger]
   grafana:
     image: grafana/grafana:11.3.1
     restart: unless-stopped
