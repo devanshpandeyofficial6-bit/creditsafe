@@ -1,3 +1,4 @@
 .env
 .loadtest_tokens.json
+web/certs/
 __pycache__/
