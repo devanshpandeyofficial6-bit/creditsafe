@@ -25,3 +25,9 @@ groups:
   - alert: HighNotFoundRate
     expr: 'sum(rate(http_requests_total{status="404"}[1m])) > 5'
     for: 30s
+  - alert: UnexpectedAdminAccessDenied
+    expr: 'increase(admin_access_total{outcome="denied"}[5m]) > 0'
+    for: 0m
+  - alert: AdminEndpointUsed
+    expr: 'increase(admin_access_total{outcome="allowed"}[5m]) > 0'
+    for: 0m

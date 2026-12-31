@@ -1,0 +1,24 @@
+﻿=== ITEM 4: ADMIN/USER ROLES, /api/admin/summary (403) & ALERTS ===
+ALTER TABLE
+DO
+CREATE FUNCTION
+REVOKE
+GRANT
+
+MIGRATION_002_RUN2_EXIT: 0
+PASS: unauthenticated GET /api/admin/summary -> 401
+PASS: normal user GET /api/admin/summary -> 403 (forbidden)
+PASS: admin user GET /api/admin/summary -> 200 ({'role': 'admin', 'user_id': 110, 'mode': 'read-only'})
+ROLE_TEST_EXIT: 0
+--- PROMETHEUS ADMIN ALERTS CHECK ---
+
+--- CANARY ---
+canary-1  | {"ts": 1798745740.5562851, "event": "canary_started", "url": "http://web:80", "interval_seconds": 60, "idem_key": "canary-fixed-key-0001"}
+canary-1  | {"ts": 1798745742.2007139, "event": "canary_ok", "duration_s": 1.644, "detail": "http=202 job_id=3d414570-3985-4cdd-8370-a06332bafce6"}
+--- tests/smoke.py ---
+PASS no double charge
+PASS user B cannot read A's job
+PASS job succeeded
+PASS job failed
+PASS failed job refunded
+SMOKE_EXIT: 0

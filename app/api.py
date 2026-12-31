@@ -5,8 +5,10 @@ from prometheus_client import Counter, Histogram, generate_latest
 from app.common import db, enqueue, log
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+MAX_ACTIVE_JOBS_PER_USER = 3
 REQS = Counter("http_requests_total", "requests", ["status"])
 LAT = Histogram("http_request_seconds", "latency")
+ADMIN_ACCESS = Counter("admin_access_total", "admin endpoint access attempts", ["outcome"])
 
 @app.middleware("http")
 async def observe(request: Request, call_next):
@@ -24,14 +26,18 @@ async def observe(request: Request, call_next):
     log("request", request_id=rid, path=request.url.path, status=res.status_code)
     return res
 
-def user(cur, auth):
+def user_with_role(cur, auth):
     token = auth.removeprefix("Bearer ")
-    cur.execute("SELECT id FROM users WHERE token_hash=%s", (hashlib.sha256(token.encode()).hexdigest(),))
+    cur.execute("SELECT id, role FROM lookup_user(%s)", (hashlib.sha256(token.encode()).hexdigest(),))
     row = cur.fetchone()
-    if not row:
+    if not row or row[0] is None:
         raise HTTPException(401, "unauthorized")
     cur.execute("SELECT set_config('app.uid', %s, true)", (str(row[0]),))
-    return row[0]
+    return row[0], row[1]
+
+def user(cur, auth):
+    uid, _role = user_with_role(cur, auth)
+    return uid
 
 class Generate(BaseModel):
     prompt: str = Field(min_length=1, max_length=500)
@@ -46,6 +52,10 @@ def generate(request: Request, body: Generate, authorization: str = Header(""), 
         old = cur.fetchone()
         if old:
             return {"job_id": str(old[0]), "replayed": True}
+        cur.execute("SELECT count(*) FROM jobs WHERE status IN ('queued','running')")
+        if cur.fetchone()[0] >= MAX_ACTIVE_JOBS_PER_USER:
+            log("user_cap_exceeded", request_id=rid, user_id=uid)
+            raise HTTPException(429, "too many active jobs (max 3)")
         cur.execute("SELECT coalesce(sum(amount),0) FROM ledger")
         if cur.fetchone()[0] < 1:
             raise HTTPException(402, "no credits")
@@ -88,6 +98,19 @@ def ledger(authorization: str = Header("")):
             for r in cur.fetchall()
         ]
         return {"rows": rows}
+
+@app.get("/api/admin/summary")
+def admin_summary(request: Request, authorization: str = Header("")):
+    rid = getattr(request.state, "request_id", None)
+    with db() as c, c.cursor() as cur:
+        uid, role = user_with_role(cur, authorization)
+        if role != "admin":
+            ADMIN_ACCESS.labels("denied").inc()
+            log("admin_access_denied", request_id=rid, user_id=uid, role=role)
+            raise HTTPException(403, "forbidden")
+        ADMIN_ACCESS.labels("allowed").inc()
+        log("admin_access_allowed", request_id=rid, user_id=uid, role=role)
+        return {"role": role, "user_id": uid, "mode": "read-only"}
 
 @app.get("/metrics")
 def metrics():
