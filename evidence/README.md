@@ -35,6 +35,8 @@ All screenshots in this directory are unmodified originals captured from the loc
 | 23 | `23_queue_backlog_firing.png` | Prometheus `/alerts` with `QueueBacklog` (`queue_length > 20`, `for: 2m`) expanded in **FIRING** (red) state (`Value: 36`, `Inactive (15)`, `Pending (0)`, `Firing (1)`). | **PASS (FIRING + Discord 204)** |
 | 24 | `24_high_job_failure_rate_firing.png` | Prometheus `/alerts` with `HighJobFailureRate` (`> 15%` over `15m`, `for: 1m`) expanded in **FIRING** (red) state (`Value: 25`, `QueueBacklog` back to `0 active`). | **PASS (FIRING + Discord 204)** |
 | 25 | `25_grafana_dashboard_all_panels.png` | Live Grafana `11.3.1` dashboard **CreditSafe Studio Overview** (`Last 1 hour`, all 7 panels including `Job Failure Rate (% of finished, 1h)` with real backlog and failure spikes, no passwords/tokens visible). | **PASS (all 7 panels)** |
+| 26 | `26_discord_noworkers_firing.jpg` | Real Discord `#general` webhook notification (`01 Jan 2027, 02:33 AM`, `Spidey Bot`): `CreditSafe Alert: [FIRING] NoWorkers (sweeper)` delivered via Alertmanager -> `alert-logger`. No webhook URL or secrets visible. | **PASS (Discord delivered)** |
+| 27 | `27_discord_noworkers_resolved.jpg` | Real Discord `#general` webhook notification (`01 Jan 2027, 02:33 AM`, `Spidey Bot`): `CreditSafe Alert: [FIRING] NoWorkers (sweeper)` and `[RESOLVED] NoWorkers (sweeper)` delivered via Alertmanager -> `alert-logger`. No webhook URL or secrets visible. | **PASS (Discord resolved)** |
 
 ## Command Outputs
 
