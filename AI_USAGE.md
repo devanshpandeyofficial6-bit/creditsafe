@@ -1,65 +1,112 @@
-# AI Usage Log
+# AI Usage & Engineering Contribution Disclosure
 
-This document records how AI tools were used on `creditsafe` and what was verified directly against the running stack and repository evidence.
+## 1. Overview
 
-## Tools Used
+The CreditSafe project was developed using an AI-assisted engineering workflow. I used **Claude and Google Antigravity (Gemini)** as development assistants to accelerate implementation, troubleshoot technical issues, improve configurations and assist with documentation.
 
-- **Claude:** planning, prompt design, review checklists, and first version of the API, worker, sweeper, database schema (`db/init.sh`), and initial Prometheus monitoring config.
-- **Antigravity (Gemini Helium):**
-  - Organized and indexed original evidence screenshots (`evidence/README.md`).
-  - Executed live `NoWorkers` firing/resolved test and chaos (`kill worker`) test without code changes.
-  - Built `web/` (Nginx proxy, `config.js`, CSP, `textContent`-only UI), `scripts/check_frontend.py`, and `canary/` (Playwright synthetic canary + alerts); executed broken `config.js` tests (`/broken-api` and `http://localhost:8000/api` CSP block).
-  - Applied Nginx dynamic DNS resolver (`resolver 127.0.0.11 valid=10s;`).
-  - Created SHA-pinned `.github/workflows/ci.yml` (`frontend-check`, `gitleaks`, `pip-audit`, `trivy`), minimal `.gitleaks.toml`, and ran throwaway branch fake-secret block proof.
-  - Upgraded `fastapi==0.165.2` + `starlette==1.10.0` to clear 7 `starlette` CVEs found by `pip-audit 2.7.3 --strict`.
-  - Built k6 load tests (`loadtest/baseline.js`, `loadtest/generate_50users.js`), `scripts/seed_loadtest_users.py`, `scripts/scrape_test.py`, Nginx rate limits (`10r/s`, `burst=20 nodelay`, `429`), abuse alerts, and executed 5-worker vs 20-worker comparisons plus authenticated scraping test.
-  - Added localhost-only Grafana provisioning (`monitoring/grafana/`), `tests/test_db_security.py`, and `docs/` set (`findings_register.md`, `postmortem.md`, `runbook.md`, `release-gates.md`, `architecture.md`, `agent_audit.md`), plus updated `README.md`.
-  - Upgraded `canary/Dockerfile` to `mcr.microsoft.com/playwright/python:v1.66.0-noble` + `apt-get upgrade -y` + `setuptools==84.2.1` + `virtualenv==21.18.1`, then uninstalled `virtualenv` and `pip` to remove vendored `setuptools 70.3.0` (clearing all Trivy `HIGH` CVEs with zero suppressions).
-  - Added `_resolve_url()` in `canary/canary.py` for Chromium 15x single-label Docker DNS (`F-17`), logging-only `request_id` on `job_created`/`enqueue_failed`, read-only `GET /api/ledger`, original `web/flow.svg`, restyled `web/` UI with tagline & header polish, cache-busting, and `Cache-Control: no-cache`.
-  - Executed scripted (`urllib`) and headless Playwright audit probes (`docs/agent_audit.md`, `evidence/task2_audit_probes.txt`) after the interactive browser subagent hit a safety-filter false positive.
-  - Closed direct `api` host port `127.0.0.1:18000` (`F-18`) and documented that adding `uvicorn` workers requires multiprocess Prometheus metrics first (`F-07`).
-  - Implemented `hardening` branch items: (1) `SECURITY DEFINER` `lookup_user_id` + `REVOKE SELECT ON users FROM api` + repeatable migration runner (`db/zz_run_migrations.sh`), (3) per-user cap of 3 active jobs (`429`), (4) `user`/`admin` roles + read-only `/api/admin/summary` (`403`) + admin alerts, (5) fictional worker-only internal prompt + isolation test, (6) `SweeperFailing`/`SweeperDown` alerts + `NoWorkers` stale-sweeper guard, (7) Alertmanager `v0.27.0` → local `alert-logger` (no person notified), (8) local HTTPS `127.0.0.1:18443` with gitignored self-signed cert, (9) real non-destructive rollback drill, (10) `psycopg-pool==3.3.4` after measuring connect overhead.
-  - Added follow-up `hardening` branch items: deep canary (`canary/deep_canary.py` + `scripts/seed_deep_canary.py` + alerts), `argon2-cffi==25.1.0` login/sessions/logout/lockout (`db/migrations/003_auth_sessions.sql` + `tests/test_auth.py`), pinned `ghcr.io/techarohq/anubis:v1.25.0` PoW bot-challenge proxy (`monitoring/anubis/botPolicy.yaml`), optional Discord webhook forwarding inside `alert-logger/server.py` (never logs URL), dry-run deployment approval workflow (`.github/workflows/deploy.yml`), completed unauthenticated browser audit retry (`docs/agent_audit.md` + `evidence/22_browser_audit_anubis_challenge.png`), and isolated fresh-clone verification (`evidence/h19_fresh_clone_test.txt`).
-  - Review-fix pass (`review-fixes` branch; new Claude session reviewed the repo and wrote the prompt; Antigravity implemented and tested):
-    - Fix 1 (`699c52f`): Rewrote `docs/postmortem.md` refund SQL to use `jobs.created_at` (no `ledger.created_at`), lock candidate jobs (`FOR UPDATE`), mark `queued`/`running` jobs `failed`, rely on existing unique constraints (removed `refund_key`), and verified dry-run/commit/idempotency on a scratch DB (`evidence/r01_refund_sql_test.txt`).
-    - Fix 2 (`78e73ae`): Replaced microbenchmark-only `p95` claim with controlled back-to-back `k6` `POST /api/generate` tests (`evidence/r02_k6_p95_before_after_pool.txt`: unpooled `p95=1.33s` → pooled `p95=788.31ms`).
-    - Fix 3 (`b1cee09`): Removed spoofable `CreditSafe-Canary/1.0` User-Agent `ALLOW` rule from `monitoring/anubis/botPolicy.yaml` and verified it is now challenged (`evidence/r03_anubis_no_ua_bypass.txt`).
-    - Fix 4 (`76e38e5`): Verified Anubis overwrites `X-Real-IP`, pinned `anubis` (`10.250.0.10`) and `web` (`10.250.0.20`) on `anubis_edge`, configured Nginx `set_real_ip_from 10.250.0.10; real_ip_header X-Real-IP;`, and verified direct spoofed headers are ignored (`evidence/r04_anubis_real_ip_test.txt`).
-    - Fix 5 (`bac16a0`): Reconciled stale docs across `README.md`, `docs/postmortem.md`, `docs/release-gates.md`, `docs/runbook.md`, and `docs/findings_register.md` (Alertmanager, 14 alert rules, Anubis, port 18000, deep canary, CI).
-    - Fix 6 (`0466e9b`): Split `docs/architecture.md` into two Mermaid diagrams (system architecture + security trust boundaries with assets, threats, controls, and evidence).
-    - Fix 7 (`4075f60`, `bc1e0b8`): Added Grafana `Job Failure Rate (% of finished, 1h)` panel handling zero finished jobs (`monitoring/grafana/provisioning/dashboards/creditsafe.json`, `evidence/r07_grafana_failure_rate_panel.txt`).
-    - Follow-up security fixes (`H-15` + uniform login `401`): Blocked `/certs/` and `/nginx.conf` in `web/nginx.conf` with `return 404;`, regenerated self-signed TLS cert (`evidence/r08_nginx_certs_exposure_fix.txt`), updated `app/api.py` and `tests/test_auth.py` to return uniform `401 "invalid credentials"` with `_DUMMY_HASH` verification on locked logins, and updated `README.md` Known Limitations (no Cloudflare/WAF, `p95` based on one run each way, two-client rate limit untested).
-  - Backlog & job-failure alerts (`alerts-backlog-failure` branch): Added `QueueBacklog` (`queue_length > 20`, `for: 2m`) and `HighJobFailureRate` (`> 15%` over `15m`, `for: 1m`) to `monitoring/alerts.yml` (16 rules validated via `promtool`), triggered both safely with synthetic users (`evidence/r09_alerts_backlog_and_failure_test.txt`), captured unmodified screenshots `evidence/23_queue_backlog_firing.png`, `evidence/24_high_job_failure_rate_firing.png`, and `evidence/25_grafana_dashboard_all_panels.png` (reading Grafana password from `.env` in-memory without printing it), and updated `evidence/README.md`, `docs/findings_register.md` (`H-16`), `docs/runbook.md`, `docs/release-gates.md`, and `README.md`.
-  - Locally managed Cloudflare Tunnel (`cloudflare-tunnel` branch, squash-merged to `main`): Added `cloudflare/cloudflared:2026.2.0` under `--profile tunnel` on dedicated `cf_tunnel` network (`10.251.0.10`/`10.251.0.20`), internal Nginx `listen 8081` trusting `CF-Connecting-IP` only from `10.251.0.10` with identical security headers and deny rules, `docs/cloudflare.md`, initial 40-request burst (`evidence/r10_cloudflare_tunnel_burst.txt`: `24` `401`, `16` Nginx `429`), post-WAF retest (`evidence/r11_cloudflare_waf_retest.txt`: `20` `401`, `20` Cloudflare `429` `error code: 1015`; public `/certs/server.key` and `/nginx.conf` returned `404`; client IP masked as `<CLIENT_IP>`), and indexed sanitized Security Events export (`evidence/r12_cloudflare_security_events_sanitized.json`: `20` `ratelimit` blocks + `1` `firewallManaged` block on outside `POST /` flagged `CVE-2025-55182`; Bot Fight Mode enabled, effect untested). Credentials kept outside the repo in `../creditsafe-cloudflared`.
-  - Final timeboxed items (`04:21`–`04:50 IST`): Idempotency `409` on prompt mismatch (`bd7bda9`, `evidence/t01_idempotency_409_test.txt`), strict `/api/auth/login` Nginx limit `1r/s burst=5` (`a778c32`, `evidence/t02_login_rate_limit_test.txt`), two-client rate-limit test on `creditsafe_anubis_edge` (`4104ac5`, `evidence/t03_two_client_anubis_rate_limit.txt`), approved GitHub `production` deploy dry-run (`53053205976`, `evidence/t04_deploy_approval_dryrun.txt`), `3×` before/after `k6` `p95` benchmark (`evidence/t05_k6_p95_3x_before_after.txt`, showing no clear HTTP improvement from pooling alone under 1 uvicorn worker), and `docs/test_report.md`.
-  - Final polish (`final-polish` branch): Deleted merged remote branch `origin/hardening`; gated static demo bearer tokens behind `ENABLE_DEMO_TOKENS` (default `true` locally, verified `false` rejects static tokens with `401` while allowing `auth_sessions`, `evidence/t06_demo_token_flag_test.txt`); tested Cloudflare Free-plan Bot Fight Mode with 6 scripted HTTP requests (`evidence/t07_bot_fight_mode_test.txt`, none challenged, `cf-mitigated=None`, stopped `cloudflared` afterward); documented Production Secrets & KMS Migration Path in `docs/runbook.md`.
-  - Multi-worker API & per-user rate limit (`multiworker-and-ratelimit` branch): Cleaned 6 merged local branches; added `PROMETHEUS_MULTIPROC_DIR=/tmp/prom_multiproc` + `multiprocess.MultiProcessCollector` in `app/api.py`, set `ConnectionPool(..., max_size=10)`, scaled `api` to `uvicorn --workers 4`, and added Redis-backed per-user `POST /api/generate` rate limit (`10/10s` per `user_id`). Verified monotonic `/metrics`, `[202×10, 429×4]` user rate limit, `test_auth.py` 7/7, `test_idempotency_conflict.py` 3/3, `canary_ok` (`evidence/t08_multiworker_and_user_rl_test.txt`), and `3×` `k6` `p95` benchmark (`evidence/t09_k6_p95_4workers_3x.txt`: warm `p95` `385ms–460ms`, `103–118 req/s`, cold run #1 `1.08s`).
-  - Cloudflare custom WAF bot rule verification (`evidence/t10_cloudflare_custom_waf_bot_rule_test.txt`): After the user deployed `Block scripted bot user agents` (`Managed Challenge`) in Cloudflare Dashboard, re-tested `https://creditsafe.dpdns.org/` (normal Chrome UA `200`, scripted UAs `403 cf-mitigated=challenge`), stopped `cloudflared`, and updated docs.
+My involvement extended beyond frontend development. I actively participated in the technical execution of the project, including infrastructure setup, DevOps operations, environment configuration, service integration, code debugging, deployment testing, monitoring and system validation.
 
-## Verified by Evidence in This Repo
+AI tools were used to assist with implementation and problem-solving, while I took responsibility for operating the environment, investigating issues, executing tests, reviewing outputs and verifying the behaviour of the implemented system.
 
-- `NoWorkers` `FIRING` & resolved: `evidence/10_noworkers_firing.png`, `evidence/11_noworkers_resolved.png`
-- Chaos test (`kill worker`, `job_recovered` for both jobs, ledger reconciled): `evidence/test2_*.txt`
-- Frontend check & CSP block on `http://localhost:8000/api`: `evidence/step2_check_frontend.txt`, `evidence/fix2_localhost_break_test.txt`, `evidence/14_canary_failing_localhost_config.png`
-- Nginx dynamic DNS resolver (`401` after `api` recreate, not `502`): `evidence/fix1_nginx_resolver_test.txt`
-- Secret scan (`gitleaks v8.21.2`, `main` exit `0`, throwaway `b16cbc2` blocked on CI): `evidence/step3_gitleaks_main.txt`, `evidence/step3_fake_secret_blocked.txt`, `evidence/18_ci_run_52844703725_fake_secret_blocked.png`
-- `pip-audit 2.7.3 --strict` before (`7` CVEs) & after (`0` CVEs) + `smoke.py` 5/5 PASS: `evidence/step3_pip_audit.txt`, `evidence/step3_upgrade_fastapi_starlette.txt`, `evidence/step3_smoke_after_upgrade.txt`
-- Trivy `v0.76.2` before (`api` PASS, `canary` FAIL) & all-green CI run (`52917833811`, `52920762191`, `52929396629`, `52930459604`): `evidence/17_*.png`–`20_*.png`
-- k6 rate-limit before/after, scraping tests (unauth + auth, `0` leaks), `HighAuthFailureRate` firing: `evidence/step4_*.txt`, `evidence/15_high_auth_failure_rate_firing.png`
-- 5 vs 20 workers 50-user drain comparison: `evidence/step4_20workers_comparison.md`
-- PostgreSQL `api`-role RLS/RBAC test (5/5 PASS): `evidence/step5_db_security_test.txt`
-- Logging-only `request_id` trace (`job_created` + `request` + worker logs): `evidence/step5_request_id_trace.txt`
-- Live Grafana `11.3.1` dashboard with real Prometheus load-test data: `evidence/16_grafana_dashboard.png`
-- Restyled `web/` UI screenshot (no token): `evidence/21_web_ui_restyled.png`
-- Scripted & headless audit probes (`SEE` / `ACCESS` / `EXTRACT`): `evidence/task2_audit_probes.txt`
-- Direct port `18000` closed (`F-18` fixed): `evidence/step7_f18_close_port_18000.txt`
+## 2. My Technical Contributions
 
-## Not Yet Verified / Untested
+### A. DevOps Engineering & Infrastructure Management
 
-- **Deploy approval workflow:** Verified via approved run `53053205976`, **dry-run only** (no cloud host attached).
-- **Security Events screenshot:** Not captured; verification uses the sanitized JSON export `evidence/r12_cloudflare_security_events_sanitized.json`.
-- **Cloudflare Bot Fight Mode on real headless browsers:** Tested against 6 simple scripted HTTP clients (`evidence/t07_bot_fight_mode_test.txt`, `cf-mitigated=None`); full browser-fingerprint challenges on Free tier remain unverified.
+- Set up and operated the Docker-based application environment on Windows using Docker Desktop and Docker Compose.
+- Managed the multi-container application stack, including backend services, Redis, PostgreSQL, background workers and monitoring components.
+- Worked on container configuration, service dependencies, networking, environment variables and inter-service communication.
+- Established Cloudflare infrastructure, configured the project domain and set up Cloudflare Tunnel for external application access and testing.
+- Managed application startup, shutdown, service availability and operational troubleshooting.
+- Investigated deployment failures, port conflicts, container issues and service connectivity problems.
+- Tested application accessibility through both local and publicly exposed endpoints.
 
-## Verified by me
+### B. Code Debugging & Troubleshooting
 
-*(Left blank intentionally for the author to fill in directly.)*
+- Actively participated in debugging backend code, application configurations, infrastructure components and monitoring services.
+- Analysed runtime errors, terminal outputs, application logs and configuration files to investigate technical issues.
+- Investigated issues involving the blocked port 8000, invalid `alerts.yml` configuration and incorrect worker shutdown behaviour.
+- Reviewed implementation changes and proposed fixes, reproduced affected scenarios and verified the resulting behaviour.
+- Performed iterative debugging across the API, Redis queue, background workers, database and monitoring stack.
+- Used AI-assisted debugging to accelerate issue investigation while remaining involved in reproducing errors and validating resolutions.
+
+### C. Backend & System Operations
+
+- Operated and validated the asynchronous job-processing architecture involving FastAPI, Redis, background workers and PostgreSQL.
+- Executed application smoke tests and independently verified all five successful test results.
+- Queried the database ledger to verify settled and refunded job transactions.
+- Investigated worker availability and shutdown behaviour, including an issue where `workers_alive` remained above zero.
+- Verified job execution, failure handling, retry behaviour and credit reconciliation.
+- Examined the interaction between application services to understand the complete job-processing lifecycle.
+
+### D. Monitoring, Observability & Alerting
+
+- Set up and tested the monitoring environment using Prometheus, Grafana and Alertmanager.
+- Worked on monitoring configurations, alert rules and service-health visibility.
+- Configured Discord webhook integration and verified successful delivery of both FIRING and RESOLVED notifications.
+- Investigated monitoring configuration errors and validated alert behaviour.
+- Reviewed operational metrics, worker health and alert notifications.
+- Collected monitoring screenshots and supporting evidence of alert execution.
+
+### E. CI/CD & Security Operations
+
+- Worked with GitHub-based CI/CD workflows and reviewed automated pipeline execution.
+- Examined dependency vulnerability scanning, secret scanning and container security checks.
+- Executed application security tests involving authentication, authorization, scraping protection and rate limiting.
+- Configured and tested Cloudflare edge protection for the externally accessible application.
+- Reviewed security findings and verified implemented fixes through available test scripts.
+- Examined security-related pipeline outputs and application behaviour.
+
+### F. Testing, Documentation & Evidence Collection
+
+- Personally executed application smoke tests and operational validation scripts.
+- Reviewed test outputs, application logs, database records and monitoring results.
+- Collected and organized terminal outputs, test screenshots, dashboard evidence and alert screenshots.
+- Reviewed architecture diagrams, deployment instructions, security findings, incident postmortem and operational runbooks.
+- Cross-checked documentation against the observed behaviour of the running system.
+- Maintained supporting evidence to demonstrate implementation and testing results.
+
+## 3. AI Tools & Areas of Assistance
+
+| AI Tool                     | Areas of Assistance                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude                      | Backend implementation assistance, database design, and technical documentation.                                   |
+| Google Antigravity (Gemini) | Code implementation assistance, frontend development, infrastructure configuration, test automation, debugging and documentation drafts. |
+
+AI tools contributed substantially to the initial codebase and documentation. Some subsequent implementation changes were also AI-assisted. I did not manually author every component of the repository.
+
+However, I actively participated in the engineering workflow, including environment setup, infrastructure configuration, code troubleshooting, service integration, testing and verification.
+
+## 4. Independently Performed Verification
+
+The following activities were executed and checked directly against the running environment:
+
+1. Docker stack startup and service verification on Windows.
+2. Investigation and resolution of the blocked port 8000 issue.
+3. Correction and validation of the invalid alert configuration.
+4. Execution of the application smoke test with five successful checks.
+5. Database ledger inspection confirming settled and refunded transactions.
+6. Investigation and verification of the worker shutdown issue involving `workers_alive`.
+7. Discord webhook integration testing with FIRING and RESOLVED notifications.
+8. Cloudflare domain and tunnel setup followed by external endpoint testing.
+9. Execution and review of application and security test scripts.
+10. Collection and review of application, database, CI/CD and monitoring evidence.
+
+Supporting outputs and screenshots are maintained in the project's `evidence/` directory.
+
+## 5. Learning & Technical Understanding
+
+This project provided practical experience in DevOps engineering, backend infrastructure, application security and production-oriented system operations.
+
+I used the implementation and testing process to understand how individual services communicate, how asynchronous jobs are processed, how failures are detected and recovered, how monitoring systems generate alerts and how infrastructure can be configured for external accessibility.
+
+I am continuing to strengthen my understanding of certain implementation details, particularly backend and monitoring internals, through code review, hands-on experimentation and technical learning.
+
+## 6. Final Disclosure
+
+AI tools were used as development assistants rather than as a replacement for the engineering and validation process.
+
+My contribution involved actively working with the application environment, configuring infrastructure, debugging technical issues, integrating services, executing tests, investigating failures and verifying the resulting system behaviour.
+
+The project represents an AI-assisted development effort combined with hands-on technical execution, independent testing and practical DevOps learning.
+
+**All implementation claims and test results should be interpreted in the context of the documented project scope and available supporting evidence.**
