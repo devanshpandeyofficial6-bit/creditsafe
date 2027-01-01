@@ -1,0 +1,38 @@
+﻿=== t10: Cloudflare Custom WAF Rule Test (after deploying scripted bot UA rule) ===
+Timestamp: 2027-01-01T05:32:20+05:30
+Target: https://creditsafe.dpdns.org/ (and /api/credits)
+docker :  Container creditsafe-db-1 Running 
+At line:6 char:1
++ docker compose --profile tunnel up -d cloudflared 2>&1 | Out-File -Fi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container creditsafe-db-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container creditsafe-redis-1 Running 
+ Container creditsafe-api-1 Running 
+ Container creditsafe-web-1 Running 
+ Container creditsafe-db-1 Waiting 
+ Container creditsafe-redis-1 Waiting 
+ Container creditsafe-db-1 Healthy 
+ Container creditsafe-redis-1 Healthy 
+ Container creditsafe-web-1 Waiting 
+ Container creditsafe-web-1 Healthy 
+ Container creditsafe-cloudflared-1 Starting 
+ Container creditsafe-cloudflared-1 Started 
+root_normal_chrome_ua: HTTP 200 | server=cloudflare | cf-ray=a72d417edf930186-DEL | cf-mitigated=None | snippet=<!doctype html> <html lang="en">   <head>     <meta charset="utf-8" />     <meta name="viewport" content="width=device-w
+root_curl_ua: HTTP 403 | server=cloudflare | cf-ray=a72d41893a73b6f1-DEL | cf-mitigated=challenge | snippet=<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Content-Type" content="text/htm
+root_python_ua: HTTP 403 | server=cloudflare | cf-ray=a72d41934ec25790-DEL | cf-mitigated=challenge | snippet=<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Content-Type" content="text/htm
+root_headless_ua: HTTP 403 | server=cloudflare | cf-ray=a72d419d7883caa8-DEL | cf-mitigated=challenge | snippet=<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Content-Type" content="text/htm
+root_empty_ua: HTTP 403 | server=cloudflare | cf-ray=a72d41a76df74e88-DEL | cf-mitigated=challenge | snippet=<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Content-Type" content="text/htm
+api_python_ua: HTTP 403 | server=cloudflare | cf-ray=a72d41b19926186d-DEL | cf-mitigated=challenge | snippet=<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="Content-Type" content="text/htm
+api_canary_ua: HTTP 401 | server=cloudflare | cf-ray=a72d41bb9d9fb7e9-DEL | cf-mitigated=None | snippet={"detail":"unauthorized"}
+
+--- Stopping cloudflared ---
+docker :  Container creditsafe-cloudflared-1 Stopping 
+At line:38 char:1
++ docker compose --profile tunnel stop cloudflared 2>&1 | Out-File -Fil ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container cred...red-1 Stopping :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container creditsafe-cloudflared-1 Stopped 

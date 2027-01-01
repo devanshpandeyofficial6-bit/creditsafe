@@ -85,6 +85,7 @@ All screenshots in this directory are unmodified originals captured from the loc
 | `t07_bot_fight_mode_test.txt` | Cloudflare Free-plan Bot Fight Mode test against 6 scripted HTTP requests (`curl`, `python-requests`, `HeadlessChrome`, empty UA, `CreditSafe-Canary/1.0`): all returned `cf-mitigated=None` (`200` on `/`, origin `401` on `/api/credits`). `cloudflared` stopped afterward. |
 | `t08_multiworker_and_user_rl_test.txt` | `uvicorn --workers 4` + `PROMETHEUS_MULTIPROC_DIR` monotonic `/metrics` verification (`[12.0×5]`), Redis per-user `POST /api/generate` rate limit (`[202×10, 429×4]`, balance unchanged), `test_auth.py` (7/7), `test_idempotency_conflict.py` (3/3), `canary_ok`. |
 | `t09_k6_p95_4workers_3x.txt` | `3×` `k6` `50`-user `POST /api/generate` benchmark on `uvicorn --workers 4` (`pool_max_size=10`): cold run #1 `p95=1.08s` (`44.6 req/s`), warm runs #2–#3 `p95=460.48ms` (`102.6 req/s`) and `385.3ms` (`118.3 req/s`). |
+| `t10_cloudflare_custom_waf_bot_rule_test.txt` | After deploying Cloudflare Custom WAF rule (`Managed Challenge` on empty/`curl/`/`python-requests`/`headlesschrome`/`wget/` UAs): normal Chrome UA passed (`200`, `cf-mitigated=None`), all 5 matching scripted requests returned `403` (`cf-mitigated=challenge`), `CreditSafe-Canary/1.0` returned origin `401`. `cloudflared` stopped afterward. |
 
 ## Not Yet Captured / Untested
 
