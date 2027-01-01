@@ -1,4 +1,4 @@
-# Postmortem — Friday Frontend Deploy Outage (Fictional Incident)
+# Postmortem: Friday Frontend Deploy Outage (Fictional Incident)
 
 > **Incident Type:** Complete `Generate` outage with unrefunded credit deductions (fictional assignment scenario)  
 > **Severity:** SEV-1 (total core feature outage + customer billing impact)  
@@ -13,7 +13,7 @@
 
 At **10:05 IST** on Friday, a manual frontend deployment shipped a build calling `http://localhost:8000/api` instead of the server-proxied API path `/api`. Sign-ups continued to work, but starting at **10:20 IST**, every `Generate` request failed while credits continued to be deducted and were not refunded.
 
-**How credits were deducted during the outage is currently unknown** — requests sent to `http://localhost:8000/api` from end-user browsers may never have reached the server at all. *(Assumption: deduction could have occurred via a separate pre-generation call, a client-side optimistic/stale backend path, or an unrelated synchronous step outside the failing endpoint; this must be confirmed from backend and payment/ledger audit logs before finalizing refunds.)*
+**How credits were deducted during the outage is currently unknown**: requests sent to `http://localhost:8000/api` from end-user browsers may never have reached the server at all. *(Assumption: deduction could have occurred via a separate pre-generation call, a client-side optimistic/stale backend path, or an unrelated synchronous step outside the failing endpoint; this must be confirmed from backend and payment/ledger audit logs before finalizing refunds.)*
 
 Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hours 20 minutes after failures began). The misconfigured API base URL was identified at **13:30 IST** and rolled back at **14:10 IST**. `312` failed attempts remained unrefunded.
 
@@ -24,7 +24,7 @@ Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hou
 | Time (IST) | Event |
 | --- | --- |
 | **10:05** | Manual Friday frontend deployment executed without automated frontend checks or canary gating. |
-| **10:20** | Sign-ups continue working; every `Generate` request fails while credits are deducted and not refunded. *(Mechanism of deduction is unknown — requests to `http://localhost:8000/api` may never have reached the backend.)* |
+| **10:20** | Sign-ups continue working; every `Generate` request fails while credits are deducted and not refunded. *(Mechanism of deduction is unknown: requests to `http://localhost:8000/api` may never have reached the backend.)* |
 | **12:40** | **Detection:** First customer complaint received via WhatsApp (**2h 20m** after impact began). |
 | **13:30** | Root cause identified: deployed frontend is calling `http://localhost:8000/api` instead of `/api`. |
 | **14:10** | Previous frontend version restored; service recovers (**4h 05m** total duration). `312` failed requests confirmed unrefunded. |
@@ -61,7 +61,7 @@ Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hou
 
 ---
 
-## 5. Credit Refund Plan (312 Failed Attempts — Append-Only & Idempotent)
+## 5. Credit Refund Plan (312 Failed Attempts: Append-Only & Idempotent)
 
 ### Labeled Assumptions & Schema Reality
 - **Assumption A1:** The incident window covers `10:05`–`14:10 IST` on the incident date (exact calendar date filled at execution time).
@@ -70,7 +70,7 @@ Detection relied solely on a customer WhatsApp complaint at **12:40 IST** (2 hou
 - **Assumption A4:** Refunds are executed by a privileged `owner` / reconciliation role (never by the `api` role, which is blocked from `grant`/`UPDATE`/`DELETE` on `ledger`).
 - **Separate reconciliation required:** Deductions with **no matching `jobs` record** (`ledger.job_id IS NULL` or missing job row) cannot be matched by this query. Because the fictional incident's deduction mechanism is unknown (browser requests to `http://localhost:8000/api` may never have reached the server), any orphaned deductions must be investigated and reconciled separately against payment/audit logs.
 
-### Step 1 — Read-Only Candidate Audit
+### Step 1: Read-Only Candidate Audit
 Find `reserve` rows in the incident window whose job has **neither** a `settle` row **nor** a `release` row (excludes both succeeded/settled jobs and already-refunded jobs):
 
 ```sql
@@ -97,7 +97,7 @@ ORDER BY d.id;
 
 - **Gate:** Confirm the returned row count matches **`312`** before proceeding (investigate any discrepancy).
 
-### Step 2 — Atomic Dry Run (`ROLLBACK`), Lock Jobs, and Rely on Existing Unique Constraints
+### Step 2: Atomic Dry Run (`ROLLBACK`), Lock Jobs, and Rely on Existing Unique Constraints
 No new `refund_key` column is needed: `db/init.sh` already enforces `UNIQUE(job_id, kind)` and the partial unique index `one_outcome ON ledger(job_id) WHERE kind IN ('settle','release')`, so a job can never be both settled and released or refunded twice.
 
 In **one transaction**, lock the candidate `jobs` rows (`FOR UPDATE`), transition any still-`queued`/`running` jobs to `failed` (so a live worker calling `finish()` sees zero matching rows and cannot settle or release them later), and insert the `release` rows:
@@ -135,7 +135,7 @@ ON CONFLICT DO NOTHING;
 ROLLBACK;
 ```
 
-### Step 3 — Commit & Verify Idempotency
+### Step 3: Commit & Verify Idempotency
 1. After the dry run confirms the expected count, replace `ROLLBACK;` with `COMMIT;`.
 2. Re-run the exact same transaction → confirm **`0` rows inserted** (existing unique constraints + `NOT EXISTS` prevent double refunds).
 3. Re-run Step 1 → confirm **`0` candidates** remain.

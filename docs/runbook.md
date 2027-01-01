@@ -90,7 +90,7 @@
 
 ### Rollback Steps
 1. Identify the last known-good commit: `git log --oneline -n 10`.
-2. Check out the target commit (or `git revert <bad-commit>` on `main` — avoid force-pushing).
+2. Check out the target commit (or `git revert <bad-commit>` on `main`: avoid force-pushing).
 3. Rebuild and restart: `docker compose up --build -d`.
 4. Re-verify `python scripts/check_frontend.py`, `curl -i http://127.0.0.1:18080/api/credits` (expect `401`, not `502`), `canary_ok`, and Prometheus alerts green.
 

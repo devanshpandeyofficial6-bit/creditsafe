@@ -1,4 +1,4 @@
-# Browser / Client-Facing Audit — `http://127.0.0.1:18080` *(Historical Snapshot)*
+# Browser / Client-Facing Audit: `http://127.0.0.1:18080` *(Historical Snapshot)*
 
 > **Historical Snapshot Notice**  
 > This document records the client-facing state **before** later hardening fixes. Since this snapshot was taken: direct port `127.0.0.1:18000` was closed (`F-18`), `/certs/` and `/nginx.conf` were blocked with `404` (`H-15`), Anubis `v1.25.0` PoW was added (`H-12`), Cloudflare Tunnel/WAF was added (`H-17`), and `argon2` login + expiring sessions were added (`H-11`).
@@ -29,10 +29,10 @@
 
 ## Summary of Key Residual Risks
 
-1. **Direct localhost API port (`127.0.0.1:18000`) bypasses Nginx** — serves unauthenticated `/metrics` and bypasses the `10r/s` Nginx rate limiter for local callers.
-2. **No WAF, CDN, or bot challenge** — only per-IP Nginx rate limiting (`10r/s`, `burst=20 nodelay`) protects `127.0.0.1:18080`.
-3. **Demo bearer tokens** — static tokens have no expiry, refresh, MFA, or self-service revocation.
-4. **No interactive user-token verification in this run** — the audit verified cross-tenant isolation using a temporary synthetic User B token rather than the user's open tab token because of the browser subagent safety-filter stop.
+1. **Direct localhost API port (`127.0.0.1:18000`) bypasses Nginx**: serves unauthenticated `/metrics` and bypasses the `10r/s` Nginx rate limiter for local callers.
+2. **No WAF, CDN, or bot challenge**: only per-IP Nginx rate limiting (`10r/s`, `burst=20 nodelay`) protects `127.0.0.1:18080`.
+3. **Demo bearer tokens**: static tokens have no expiry, refresh, MFA, or self-service revocation.
+4. **No interactive user-token verification in this run**: the audit verified cross-tenant isolation using a temporary synthetic User B token rather than the user's open tab token because of the browser subagent safety-filter stop.
 
 ---
 

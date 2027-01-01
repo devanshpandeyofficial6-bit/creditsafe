@@ -1,4 +1,4 @@
-# Test Report — CreditSafe Studio (Load & Security Methodology & Results)
+# Test Report: CreditSafe Studio (Load & Security Methodology & Results)
 
 All numbers below come strictly from evidence files committed in this repository. No values are extrapolated or fabricated.
 
@@ -53,7 +53,7 @@ From `evidence/t05_k6_p95_3x_before_after.txt` (superseding the single-run `r02`
 | `NoWorkers` stop & kill + Discord alerts (`H-14`) | **PASS** (`stop`: fired `103.7s`; `kill`: fired `163.3s`; Discord HTTP `204`) | `evidence/h22_noworkers_stop_and_kill_test.txt` |
 | `QueueBacklog` & `HighJobFailureRate` alerts (`H-16`) | **PASS** (`QueueBacklog` fired `160.5s`, resolved; `HighJobFailureRate` fired `411.1s` at `25%`) | `evidence/r09_alerts_backlog_and_failure_test.txt`, `evidence/23_*.png`, `evidence/24_*.png`, `evidence/25_*.png` |
 | Refund SQL scratch-DB test | **PASS** (dry-run rollback clean, commit `INSERT 0 2`, repeat **`INSERT 0 0`**) | `evidence/r01_refund_sql_test.txt` |
-| GitHub `production` deploy approval workflow | **PASS (dry-run only)** — paused `waiting` until approved, then `success` in `6s` | `evidence/t04_deploy_approval_dryrun.txt` |
+| GitHub `production` deploy approval workflow | **PASS (dry-run only)**: paused `waiting` until approved, then `success` in `6s` | `evidence/t04_deploy_approval_dryrun.txt` |
 
 ## 4. Known Limitations
 - Bot Fight Mode on Cloudflare is enabled, **effect untested**.

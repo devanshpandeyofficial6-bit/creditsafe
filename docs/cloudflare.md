@@ -1,4 +1,4 @@
-# Cloudflare Tunnel Setup (`creditsafe.dpdns.org` — Locally Managed)
+# Cloudflare Tunnel Setup (`creditsafe.dpdns.org`: Locally Managed)
 
 ## Why Locally Managed?
 Zero Trust dashboard tunnels asked for a payment card. Locally managed `cloudflared` tunnels require **no card**, keep `cert.pem` and tunnel credentials **outside the repository** (`../creditsafe-cloudflared`), and mount **only** `config.yml` and `credentials.json` **read-only** (`:ro`) into the running container (`cert.pem` is never mounted into the runtime container).
@@ -45,8 +45,8 @@ docker compose --profile tunnel logs --tail 20 cloudflared
 ```
 
 ## WAF & Bot Settings (Cloudflare Dashboard, Free Plan)
-- **WAF Rate Limiting Rule:** `URI Path` starts with `/api/` → `10` requests per `10s` → `Block` — **verified** (`20` requests blocked, `evidence/r11_cloudflare_waf_retest.txt`, `evidence/r12_cloudflare_security_events_sanitized.json`).
+- **WAF Rate Limiting Rule:** `URI Path` starts with `/api/` → `10` requests per `10s` → `Block`: **verified** (`20` requests blocked, `evidence/r11_cloudflare_waf_retest.txt`, `evidence/r12_cloudflare_security_events_sanitized.json`).
 - **Managed Rules:** Blocked `1` outside `POST /` flagged as `CVE-2025-55182` (`evidence/r12_cloudflare_security_events_sanitized.json`; does not claim the app was vulnerable or confirm an attack).
-- **Bot Fight Mode:** **Enabled; tested (`evidence/t07_bot_fight_mode_test.txt`) — did NOT challenge 6 simple scripted HTTP requests** (`cf-mitigated=None`).
+- **Bot Fight Mode:** **Enabled; tested (`evidence/t07_bot_fight_mode_test.txt`): did NOT challenge 6 simple scripted HTTP requests** (`cf-mitigated=None`).
 - **Custom WAF Rule (`Block scripted bot user agents` → Managed Challenge):** Matches empty UA, `curl/`, `python-requests`, `headlesschrome`, and `wget/`. **Verified before/after (`evidence/t07` → `evidence/t10_cloudflare_custom_waf_bot_rule_test.txt`):** normal Chrome UA passed (`200`, `cf-mitigated=None`), while `curl/`, `python-requests`, `HeadlessChrome`, and empty UA all returned **`HTTP 403` (`cf-mitigated=challenge`)** on `/` and `/api/credits`. *(Honest limit: User-Agent rules stop unspoofed scripts only; spoofed full-browser UAs still require JS/TLS fingerprinting such as Anubis on `:18088` or paid Bot Management.)*
 - *(No Security Events screenshot is stored in `evidence/`; verification relies on the sanitized JSON export `r12_cloudflare_security_events_sanitized.json`.)*
